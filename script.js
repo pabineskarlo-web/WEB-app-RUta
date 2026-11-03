@@ -1,0 +1,795 @@
+const bank = window.RUTA_QUESTION_BANK || [];
+const storageKey = "ruta-learning-progress-v1";
+const themeStorageKey = "ruta-theme";
+const categories = [...new Set(bank.map((item) => item.category))];
+const lessonItems = bank.filter((item) => item.category !== "Road signs");
+const signItems = bank.filter((item) => item.category === "Road signs");
+
+const translations = {
+  en: {
+    navHome: "Home", navLearn: "Study guide", navSigns: "Road signs", navPractice: "Scenario practice", navExam: "Mock exam", navProgress: "My progress",
+    offlineReady: "Ready offline", offlineDesc: "Your road guide, anywhere.", languageLabel: "Language", breadcrumb: "Road awareness", offline: "Offline ready",
+    heroEyebrow: "YOUR EVERYDAY ROAD-SAFETY GUIDE", heroTitle: "Know the road.<br>Make it safer.", heroDescription: "A pocket guide to Philippine traffic rules, road signs, and safer journeys — in English and Filipino.",
+    startLearning: "Start learning", tryScenario: "Try a scenario", heroNote: "Built for everyday awareness, not just exam day.", sharedRoad: "A safer shared road", smallSteps: "starts with small steps.",
+    exploreKicker: "EXPLORE RUTA", exploreTitle: "Your guide to the road", signCardTitle: "Road sign library", signCardDesc: "Recognize signs and understand what they mean.",
+    ruleCardTitle: "Rules & road etiquette", ruleCardDesc: "Practical lessons for sharing the road safely.", lawCardTitle: "Laws & penalties", lawCardDesc: "Quickly look up common Philippine traffic laws.",
+    practiceCardTitle: "Practice by lesson", practiceCardDesc: "Answer lesson-based questions and get feedback right away.", quickPractice: "Quick practice",
+    keepGoing: "KEEP GOING", welcomeProgress: "Your learning journey starts here.", welcomeProgressSub: "Explore a topic to build your road-safety knowledge.",
+    reviewed: "reviewed", viewProgress: "View progress", disclaimer: "For education and awareness only. Always follow current official guidance and local traffic instructions.", examLink: "Prepare with a mock exam →",
+    darkMode: "Dark mode", themeOn: "On", themeOff: "Off", stopExam: "Stop exam", stopExamConfirm: "Stop this exam now? Your answers will be discarded and no score will be saved.", examStopped: "Exam stopped. Your score was not saved.",
+    learnKicker: "LEARN AT YOUR OWN PACE", learnTitle: "Study guide", learnDescription: "Browse practical rules, road etiquette, and important traffic laws.",
+    searchLessons: "Search lessons...", filterCategory: "Filter by topic", allTopics: "All topics", noResults: "No items match your search.",
+    signsKicker: "KNOW WHAT THE ROAD IS TELLING YOU", signsTitle: "Road sign library", signsDescription: "A visual reference for Philippine road signs, markings, and signals.",
+    searchSigns: "Search road signs...", allSigns: "All sign types", regulatory: "Regulatory", warning: "Warning", informational: "Informational",
+    practiceKicker: "PRACTICE BY TOPIC", practiceTitle: "Scenario practice", practiceDescription: "Choose a lesson and answer one question at a time. See the correct answer and explanation right away.",
+    noTimer: "No timer · Learn as you go", practiceTipKicker: "A LITTLE PRACTICE GOES A LONG WAY", practiceTipTitle: "Understand the why.",
+    practiceTipDesc: "Each answer includes an explanation and a learning note, so you can understand the rule behind the choice.",
+    practiceTopic: "Choose a lesson", scenarioCountLabel: "Questions in this topic", reviewTopics: "Review study topics",
+    practiceQuestionPrompt: "Which statement correctly describes", correct: "That's right.", incorrect: "Not quite. Review the correct answer and explanation.",
+    explanation: "Explanation", learningNote: "ROAD-SAFETY NOTE", scenarioProgress: "Question", nextQuestion: "Next question",
+    finishPractice: "Finish practice", practiceComplete: "Topic practice complete", practiceScore: "You answered correctly",
+    restartPractice: "Practice this topic again", practiceQuestionLabel: "Question",
+    examKicker: "TAKE YOUR TIME, THEN TEST YOURSELF", examTitle: "Mock exam", examDescription: "A 60-question practice session to check your overall road-safety knowledge.",
+    readyCheck: "READY WHEN YOU ARE", examReadyTitle: "A little preparation builds confidence.",
+    examReadyDesc: "Questions are drawn from all five RUTA study topics and shuffled each time. Review your answers after submitting.",
+    questions: "questions", minutes: "minutes", topics: "topics", startExam: "Start mock exam", examNote: "Practice tool only — not an official LTO examination.",
+    question: "Question", of: "of", previous: "Previous", next: "Next", submitExam: "Submit exam", unanswered: "unanswered", examTimeUp: "Time is up. Your exam has been submitted.",
+    examResultsTitle: "Practice complete", scoreLabel: "correct", reviewMistakes: "Review the questions you missed.", allCorrect: "Excellent work — you got every question right.",
+    retryExam: "Try another exam", done: "Done", examReview: "ANSWER REVIEW", yourAnswer: "Your answer", correctAnswer: "Correct answer",
+    progressKicker: "YOUR ROAD-SAFETY JOURNEY", progressTitle: "My progress", progressDescription: "A little learning today can make a difference on the road tomorrow.",
+    resetProgress: "Reset progress", byTopic: "BY TOPIC", topicProgress: "Topic progress", recentActivity: "RECENT ACTIVITY", activityTitle: "Learning history",
+    cardsReviewed: "Cards reviewed", practiceSessions: "Practice answers", mockExams: "Mock exams", bestScore: "Best score",
+    noActivity: "Your learning activity will appear here.", clearConfirm: "Reset all saved RUTA progress on this device?",
+    lesson: "lesson", sign: "sign", signs: "signs", lawsAndPenalties: "Laws and penalties", trafficRules: "Traffic rules",
+    roadSigns: "Road signs", rightOfWay: "Right of way", defensiveDriving: "Defensive driving",
+    itemLabel: "LEARNING CARD", imageUnavailable: "Sign illustration", english: "English", filipino: "Filipino",
+    ltoNote: "PRACTICAL NOTE", markReviewed: "Mark as reviewed", alreadyReviewed: "Reviewed", close: "Close",
+    regulatory: "Regulatory", warning: "Warning", informational: "Informational",
+    practiceSession: "Topic practice", examSession: "Mock exam", reviewedToast: "Saved to your reviewed cards.",
+    resetToast: "Your progress has been reset.", scoreToast: "Exam result saved to your progress.",
+    bankError: "The study content could not be loaded. Check that the RUTA files are together in the same folder.",
+    answerRequired: "Choose an answer before continuing.", submitConfirm: "Submit your exam now?", startOver: "Start a new exam",
+  },
+  tl: {
+    navHome: "Home", navLearn: "Gabay sa pag-aaral", navSigns: "Mga senyas sa kalsada", navPractice: "Pagsasanay sa sitwasyon", navExam: "Pagsusulit", navProgress: "Aking progreso",
+    offlineReady: "Handa kahit offline", offlineDesc: "Gabay sa kalsada, kahit saan.", languageLabel: "Wika", breadcrumb: "Kaalaman sa kalsada", offline: "Handa offline",
+    heroEyebrow: "GABAY SA KALIGTASAN SA KALSADA", heroTitle: "Unawain ang daan.<br>Gawing mas ligtas.", heroDescription: "Gabay sa mga batas-trapiko, senyas sa kalsada, at ligtas na paglalakbay sa Pilipinas — sa Ingles at Filipino.",
+    startLearning: "Magsimulang matuto", tryScenario: "Subukan ang sitwasyon", heroNote: "Para sa pang-araw-araw na kaalaman, hindi lang sa araw ng pagsusulit.", sharedRoad: "Mas ligtas na kalsada", smallSteps: "nagsisimula sa maliliit na hakbang.",
+    exploreKicker: "TUKLASIN ANG RUTA", exploreTitle: "Gabay mo sa kalsada", signCardTitle: "Aklatan ng mga senyas", signCardDesc: "Kilalanin ang mga senyas at unawain ang kahulugan ng mga ito.",
+    ruleCardTitle: "Mga tuntunin at asal", ruleCardDesc: "Mga praktikal na aralin sa ligtas na pakikibahagi sa kalsada.", lawCardTitle: "Mga batas at multa", lawCardDesc: "Mabilis na sanggunian sa mga batas-trapiko sa Pilipinas.",
+    practiceCardTitle: "Magsanay ayon sa aralin", practiceCardDesc: "Sumagot ng mga tanong sa aralin at makita agad ang paliwanag.", quickPractice: "Maikling pagsasanay",
+    keepGoing: "IPAGPATULOY", welcomeProgress: "Dito nagsisimula ang pagkatuto mo.", welcomeProgressSub: "Pumili ng paksa upang mapalawak ang kaalaman sa kaligtasan.",
+    reviewed: "narepaso", viewProgress: "Tingnan ang progreso", disclaimer: "Para sa edukasyon at kaalaman lamang. Laging sundin ang opisyal na gabay at lokal na tagubilin sa trapiko.", examLink: "Maghanda sa pagsusulit →",
+    darkMode: "Dark mode", themeOn: "Naka-on", themeOff: "Naka-off", stopExam: "Ihinto ang pagsusulit", stopExamConfirm: "Ihihinto na ba ang pagsusulit? Mabubura ang mga sagot at hindi mase-save ang iskor.", examStopped: "Itinigil ang pagsusulit. Hindi na-save ang iskor.",
+    learnKicker: "MATUTO SA SARILI MONG BILIS", learnTitle: "Gabay sa pag-aaral", learnDescription: "Tuklasin ang mga tuntunin, wastong asal sa kalsada, at mahahalagang batas-trapiko.",
+    searchLessons: "Maghanap ng aralin...", filterCategory: "Salain ayon sa paksa", allTopics: "Lahat ng paksa", noResults: "Walang katugmang resulta.",
+    signsKicker: "UNAWAIN ANG MGA SENYAS SA KALSADA", signsTitle: "Aklatan ng mga senyas", signsDescription: "Biswal na sanggunian sa mga senyas, marka, at ilaw-trapiko sa Pilipinas.",
+    searchSigns: "Maghanap ng senyas...", allSigns: "Lahat ng uri", allSigns: "Lahat ng uri", regulatory: "Nag-uutos", warning: "Babala", informational: "Pangkaalaman",
+    practiceKicker: "MAGSANAY AYON SA PAKSA", practiceTitle: "Pagsasanay sa sitwasyon", practiceDescription: "Pumili ng aralin at sumagot ng tig-iisang tanong. Makikita agad ang tamang sagot at paliwanag.",
+    noTimer: "Walang oras · Matuto habang nagsasanay", practiceTipKicker: "MAHALAGA ANG BAWAT PAGSASANAY", practiceTipTitle: "Unawain kung bakit.",
+    practiceTipDesc: "May paliwanag at praktikal na tala ang bawat sagot upang maunawaan mo ang tuntunin.",
+    practiceTopic: "Pumili ng aralin", scenarioCountLabel: "Mga tanong sa paksang ito", reviewTopics: "Balikan ang mga paksa",
+    practiceQuestionPrompt: "Aling pahayag ang wastong naglalarawan sa", correct: "Tama.", incorrect: "Hindi ito ang tamang sagot. Repasuhin ang tamang sagot at paliwanag.",
+    explanation: "Paliwanag", learningNote: "PAALALA SA KALIGTASAN", scenarioProgress: "Tanong", nextQuestion: "Susunod na tanong",
+    finishPractice: "Tapusin ang pagsasanay", practiceComplete: "Tapos na ang pagsasanay sa paksa", practiceScore: "Mga tamang sagot mo",
+    restartPractice: "Ulitin ang pagsasanay sa paksang ito", practiceQuestionLabel: "Tanong",
+    examKicker: "MAGHANDA AT SUBUKAN ANG SARILI", examTitle: "Pagsusulit sa pagsasanay", examDescription: "60 tanong upang masukat ang iyong pangkalahatang kaalaman sa kaligtasan sa kalsada.",
+    readyCheck: "KAPAG HANDA KA NA", examReadyTitle: "Ang paghahanda ay nagbibigay ng tiwala sa sarili.",
+    examReadyDesc: "Mula sa limang paksa ng RUTA ang mga tanong at iba-iba ang ayos sa bawat pagsubok. Maaari mong repasuhin ang mga sagot pagkatapos magsumite.",
+    questions: "tanong", minutes: "minuto", topics: "paksa", startExam: "Simulan ang pagsusulit", examNote: "Pagsasanay lamang — hindi ito opisyal na pagsusulit ng LTO.",
+    question: "Tanong", of: "sa", previous: "Nakaraan", next: "Susunod", submitExam: "Ipasa ang pagsusulit", unanswered: "walang sagot", examTimeUp: "Ubos na ang oras. Naipasa na ang iyong pagsusulit.",
+    examResultsTitle: "Tapos na ang pagsasanay", scoreLabel: "tama", reviewMistakes: "Repasuhin ang mga tanong na hindi nasagot nang tama.", allCorrect: "Napakahusay — lahat ng sagot mo ay tama.",
+    retryExam: "Subukan muli", done: "Tapos na", examReview: "PAGSUSURI NG SAGOT", yourAnswer: "Sagot mo", correctAnswer: "Tamang sagot",
+    progressKicker: "PAG-UNLAD SA KALIGTASAN SA KALSADA", progressTitle: "Aking progreso", progressDescription: "Ang kaalaman ngayon ay makatutulong sa mas ligtas na biyahe bukas.",
+    resetProgress: "I-reset ang progreso", byTopic: "AYON SA PAKSA", topicProgress: "Progreso sa paksa", recentActivity: "KAMAKAILANG GAWAIN", activityTitle: "Kasaysayan ng pag-aaral",
+    cardsReviewed: "Mga araling nirepaso", practiceSessions: "Mga sagot sa pagsasanay", mockExams: "Mga pagsusulit", bestScore: "Pinakamataas na iskor",
+    noActivity: "Lalabas dito ang mga aktibidad mo sa pag-aaral.", clearConfirm: "I-reset ang lahat ng progreso sa RUTA sa device na ito?",
+    lesson: "aralin", sign: "senyas", signs: "senyas", lawsAndPenalties: "Mga batas at multa", trafficRules: "Mga tuntunin sa trapiko",
+    roadSigns: "Mga senyas sa kalsada", rightOfWay: "Karapatang mauna", defensiveDriving: "Ligtas na pagmamaneho",
+    itemLabel: "KARD NG KAALAMAN", imageUnavailable: "Guhit ng senyas", english: "Ingles", filipino: "Filipino",
+    ltoNote: "PRAKTIKAL NA PAALALA", markReviewed: "Markahang nirepaso", alreadyReviewed: "Nirepaso na", close: "Isara",
+    regulatory: "Nag-uutos", warning: "Babala", informational: "Pangkaalaman",
+    practiceSession: "Pagsasanay ayon sa paksa", examSession: "Pagsusulit sa pagsasanay", reviewedToast: "Nai-save na sa mga nirepaso mong aralin.",
+    resetToast: "Na-reset na ang progreso mo.", scoreToast: "Nai-save na ang resulta sa progreso mo.",
+    bankError: "Hindi mabuksan ang nilalaman ng pag-aaral. Tiyaking magkakasama sa iisang folder ang mga RUTA file.",
+    answerRequired: "Pumili muna ng sagot bago magpatuloy.", submitConfirm: "Ipasa na ba ang pagsusulit?", startOver: "Magsimula ng bagong pagsusulit",
+  },
+};
+
+const viewLabels = {
+  home: { en: "Home", tl: "Home" },
+  learn: { en: "Study guide", tl: "Gabay sa pag-aaral" },
+  signs: { en: "Road signs", tl: "Mga senyas sa kalsada" },
+  practice: { en: "Scenario practice", tl: "Pagsasanay sa sitwasyon" },
+  exam: { en: "Mock exam", tl: "Pagsusulit" },
+  progress: { en: "My progress", tl: "Aking progreso" },
+};
+
+const translationsByCategory = {
+  "Traffic rules": "trafficRules",
+  "Right of way": "rightOfWay",
+  "Laws and penalties": "lawsAndPenalties",
+  "Defensive driving": "defensiveDriving",
+  "Road signs": "roadSigns",
+};
+
+let language = "en";
+let darkMode = false;
+let currentView = "home";
+let currentCategory = "all";
+let currentSignCategory = "all";
+let currentDetail = null;
+let detailLanguage = "en";
+let toastTimer;
+let practiceState = null;
+let practiceCategory = "all";
+let examState = null;
+let desktopNavigation = window.matchMedia("(min-width: 761px)").matches;
+
+function readThemePreference() {
+  try {
+    return localStorage.getItem(themeStorageKey) === "dark";
+  } catch (error) {
+    console.error("Could not load the saved RUTA theme:", error);
+    return false;
+  }
+}
+
+function applyTheme() {
+  document.documentElement.dataset.theme = darkMode ? "dark" : "light";
+  document.querySelector("#theme-switch").setAttribute("aria-pressed", String(darkMode));
+  document.querySelector("#theme-value").textContent = t(darkMode ? "themeOn" : "themeOff");
+  document.querySelector('meta[name="theme-color"]').content = darkMode ? "#111923" : "#f6f7f9";
+}
+
+function readProgress() {
+  let saved;
+  try {
+    const stored = localStorage.getItem(storageKey);
+    saved = stored ? JSON.parse(stored) : {};
+  } catch (error) {
+    console.error("Could not load saved RUTA progress:", error);
+    return { reviewed: [], sessions: [] };
+  }
+  if (!saved || typeof saved !== "object") return { reviewed: [], sessions: [] };
+  return {
+    reviewed: Array.isArray(saved.reviewed) ? saved.reviewed : [],
+    sessions: Array.isArray(saved.sessions) ? saved.sessions : [],
+  };
+}
+
+let progress = readProgress();
+
+function saveProgress() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(progress));
+    updateDashboardProgress();
+  } catch (error) {
+    console.error("Could not save RUTA progress:", error);
+    showToast("Progress could not be saved in this browser.");
+  }
+}
+
+function t(key) {
+  return translations[language][key] || translations.en[key] || key;
+}
+
+function textFor(item, field, selectedLanguage = language) {
+  return selectedLanguage === "tl" && item.filipino ? item.filipino : item[field] || "";
+}
+
+function escapeHTML(value = "") {
+  return String(value).replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[character]);
+}
+
+function shuffle(items) {
+  const shuffled = [...items];
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const other = Math.floor(Math.random() * (index + 1));
+    [shuffled[index], shuffled[other]] = [shuffled[other], shuffled[index]];
+  }
+  return shuffled;
+}
+
+function uniqueItems(items, count) {
+  return shuffle(items).slice(0, count);
+}
+
+function createQuizQuestions(items, count = items.length) {
+  return uniqueItems(items, count).map((item) => {
+    const distractors = uniqueItems(bank.filter((candidate) => candidate.id !== item.id), 3);
+    const options = shuffle([item, ...distractors]);
+    return { item, options, correctIndex: options.findIndex((option) => option.id === item.id), selected: null };
+  });
+}
+
+function questionPrompt(item) {
+  return `${t("practiceQuestionPrompt")} “${item.title}”?`;
+}
+
+function showToast(message) {
+  const toast = document.querySelector("#toast");
+  toast.textContent = message;
+  toast.classList.add("is-visible");
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => toast.classList.remove("is-visible"), 2800);
+}
+
+function applyTranslations() {
+  document.documentElement.lang = language === "tl" ? "fil" : "en";
+  document.querySelectorAll("[data-i18n]").forEach((element) => {
+    const translation = t(element.dataset.i18n);
+    if (element.dataset.i18nHtml === "true" || translation.includes("<br>")) {
+      element.innerHTML = translation;
+    } else {
+      element.textContent = translation;
+    }
+  });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((element) => {
+    element.placeholder = t(element.dataset.i18nPlaceholder);
+  });
+  document.querySelector("#language-value").textContent = language === "en" ? "English" : "Filipino";
+  document.querySelector("#language-switch").setAttribute(
+    "aria-label",
+    language === "en" ? "Switch language to Filipino" : "Switch language to English",
+  );
+  applyTheme();
+  document.querySelector("#breadcrumb-current").textContent = viewLabels[currentView][language];
+  document.querySelector("#knowledge-count").textContent = `${bank.length} ${language === "en" ? "learning cards" : "kard ng kaalaman"}`;
+  document.querySelector("#sign-count").textContent = `${signItems.length} ${t("signs")}`;
+  document.querySelector("#lesson-count").textContent = `${lessonItems.length} ${t("lesson")}s`;
+  document.querySelector("#law-count").textContent = `${bank.filter((item) => item.category === "Laws and penalties").length} ${language === "en" ? "references" : "sanggunian"}`;
+  document.querySelector("#learn-total").textContent = `${lessonItems.length} ${t("lesson")}${language === "en" ? "s" : ""}`;
+  document.querySelector("#signs-total").textContent = `${signItems.length} ${t("sign")}${language === "en" ? "s" : ""}`;
+  renderTopicFilters();
+  renderPracticeCategories();
+  renderLessons();
+  renderSigns();
+  if (practiceState) renderPractice();
+  if (examState && !examState.finished) renderExamQuestion();
+  if (currentDetail) renderDetail();
+  renderProgress();
+}
+
+function categoryName(category) {
+  return t(translationsByCategory[category]);
+}
+
+function setView(view) {
+  if (!document.querySelector(`#view-${view}`)) return;
+  currentView = view;
+  document.querySelectorAll(".view").forEach((section) => section.classList.toggle("is-visible", section.id === `view-${view}`));
+  document.querySelectorAll(".nav-link[data-view]").forEach((button) => button.classList.toggle("is-active", button.dataset.view === view));
+  document.querySelector("#breadcrumb-current").textContent = viewLabels[view][language];
+  document.querySelector("#sidebar").classList.remove("is-open");
+  document.querySelector("#sidebar-scrim").classList.remove("is-visible");
+  document.querySelector("#menu-button").setAttribute("aria-expanded", "false");
+  if (view === "progress") renderProgress();
+  if (view === "practice") renderPractice();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function renderPracticeCategories() {
+  const filter = document.querySelector("#practice-category");
+  if (!filter) return;
+  filter.innerHTML = `<option value="all">${escapeHTML(t("allTopics"))}</option>${categories.map((category) => `<option value="${escapeHTML(category)}">${escapeHTML(categoryName(category))}</option>`).join("")}`;
+  filter.value = categories.includes(practiceCategory) ? practiceCategory : "all";
+  practiceCategory = filter.value;
+}
+
+function renderTopicFilters() {
+  const filter = document.querySelector("#learn-category");
+  const currentValue = categories.includes(filter.value) ? filter.value : "all";
+  filter.innerHTML = `<option value="all">${escapeHTML(t("allTopics"))}</option>${categories.map((category) => `<option value="${escapeHTML(category)}">${escapeHTML(categoryName(category))}</option>`).join("")}`;
+  filter.value = categories.includes(currentCategory) ? currentCategory : currentValue;
+  currentCategory = filter.value;
+  document.querySelector("#topic-shortcuts").innerHTML = [
+    `<button class="topic-chip ${currentCategory === "all" ? "is-selected" : ""}" data-category="all">${escapeHTML(t("allTopics"))}</button>`,
+    ...categories.map((category) => `<button class="topic-chip ${currentCategory === category ? "is-selected" : ""}" data-category="${escapeHTML(category)}">${escapeHTML(categoryName(category))}</button>`),
+  ].join("");
+  renderSignCategoryFilters();
+}
+
+function preview(item) {
+  const sentence = textFor(item, "english");
+  return sentence.length > 138 ? `${sentence.slice(0, 135).trim()}…` : sentence;
+}
+
+function renderLessons() {
+  const search = document.querySelector("#learn-search").value.trim().toLocaleLowerCase();
+  const visible = lessonItems.filter((item) => {
+    const categoryMatches = currentCategory === "all" || item.category === currentCategory;
+    const searchable = `${item.title} ${item.topic} ${item.english} ${item.filipino}`.toLocaleLowerCase();
+    return categoryMatches && (!search || searchable.includes(search));
+  });
+  document.querySelector("#lesson-grid").innerHTML = visible.map((item) => {
+    const reviewed = progress.reviewed.includes(item.id);
+    const symbol = item.category === "Laws and penalties" ? "§" : item.category === "Right of way" ? "↗" : item.category === "Defensive driving" ? "✓" : "↗";
+    return `<button class="lesson-card ${reviewed ? "is-reviewed" : ""}" data-item-id="${escapeHTML(item.id)}">
+      <span class="lesson-icon" aria-hidden="true">${reviewed ? "✓" : symbol}</span>
+      <span class="lesson-card-copy"><span class="lesson-meta">${escapeHTML(categoryName(item.category))} · ${escapeHTML(item.topic)}</span><strong>${escapeHTML(item.title)}</strong><span>${escapeHTML(preview(item))}</span></span>
+    </button>`;
+  }).join("");
+  document.querySelector("#learn-empty").hidden = visible.length > 0;
+  document.querySelector("#learn-total").textContent = `${visible.length} ${t("lesson")}${language === "en" ? "s" : ""}`;
+}
+
+function renderSignCategoryFilters() {
+  const filters = [
+    ["all", "allSigns"],
+    ["Regulatory", "regulatory"],
+    ["Warning", "warning"],
+    ["Informational", "informational"],
+  ];
+  document.querySelector("#sign-categories").innerHTML = filters.map(([value, key]) => (
+    `<button class="category-pill ${currentSignCategory === value ? "is-selected" : ""}" data-sign-category="${value}">${escapeHTML(t(key))}</button>`
+  )).join("");
+}
+
+function signCategory(item) {
+  const title = item.title.toLocaleLowerCase();
+  if (/stop sign|give way|no entry|speed limit|no parking|no u-turn|double yellow|solid white|yellow box/.test(title)) return "Regulatory";
+  if (/sharp curve|pedestrian crossing|road work|slippery|flashing|signal|light|curve/.test(title)) return "Warning";
+  if (/line|crossing|sign/.test(title)) return "Regulatory";
+  return "Informational";
+}
+
+function signType(item) {
+  const title = item.title.toLocaleLowerCase();
+  if (title.includes("stop sign")) return "stop";
+  if (title.includes("give way")) return "yield";
+  if (title.includes("no entry")) return "no-entry";
+  if (/signal|light|beacon/.test(title)) return "signal";
+  if (/line|junction|crossing/.test(title)) return "marking";
+  if (/speed limit/.test(title)) return "regulatory";
+  if (/stop|no parking|no u-turn/.test(title)) return "regulatory";
+  if (/sign|curve|work|slippery|pedestrian/.test(title)) return "warning";
+  return "info";
+}
+
+function signGlyph(item) {
+  const title = item.title.toLocaleLowerCase();
+  if (title.includes("stop sign")) return "STOP";
+  if (title.includes("give way")) return "▼";
+  if (title.includes("no entry")) return "−";
+  if (title.includes("speed limit")) {
+    const speedLimit = title.match(/\d+/);
+    return speedLimit ? speedLimit[0] : "50";
+  }
+  if (/line|junction/.test(title)) return "╱";
+  if (/pedestrian|work|curve|slippery/.test(title)) return "!";
+  if (/signal|light/.test(title)) return "";
+  if (title.includes("no parking")) return "P̸";
+  if (title.includes("u-turn")) return "↶";
+  return "i";
+}
+
+function renderSigns() {
+  const search = document.querySelector("#sign-search").value.trim().toLocaleLowerCase();
+  const visible = signItems.filter((item) => {
+    const categoryMatches = currentSignCategory === "all" || signCategory(item) === currentSignCategory;
+    const searchable = `${item.title} ${item.english} ${item.filipino}`.toLocaleLowerCase();
+    return categoryMatches && (!search || searchable.includes(search));
+  });
+  document.querySelector("#sign-grid").innerHTML = visible.map((item) => {
+    const type = signType(item);
+    const signGroup = signCategory(item);
+    return `<button class="sign-card" data-item-id="${escapeHTML(item.id)}" data-sign-type="${type}">
+      <span class="sign-art" aria-hidden="true"><span class="sign-shape">${escapeHTML(signGlyph(item))}</span></span>
+      <strong>${escapeHTML(item.title)}</strong>
+      <span>${escapeHTML(preview(item))}</span>
+      <span class="sign-category-label">${escapeHTML(t(signGroup.toLocaleLowerCase()))}</span>
+    </button>`;
+  }).join("");
+  document.querySelector("#sign-empty").hidden = visible.length > 0;
+  document.querySelector("#signs-total").textContent = `${visible.length} ${t("sign")}${language === "en" ? "s" : ""}`;
+}
+
+function openDetail(item) {
+  currentDetail = item;
+  detailLanguage = language;
+  renderDetail();
+  const dialog = document.querySelector("#detail-dialog");
+  if (!dialog.open) dialog.showModal();
+}
+
+function renderDetail() {
+  if (!currentDetail) return;
+  const item = currentDetail;
+  const reviewed = progress.reviewed.includes(item.id);
+  const detailText = textFor(item, "english", detailLanguage);
+  document.querySelector("#detail-content").innerHTML = `
+    <div class="detail-heading"><span class="lesson-meta">${escapeHTML(t("itemLabel"))} · ${escapeHTML(categoryName(item.category))} · ${escapeHTML(item.topic)}</span><h2 id="detail-title">${escapeHTML(item.title)}</h2></div>
+    <div class="detail-language" role="group" aria-label="Content language">
+      <button data-detail-language="en" class="${detailLanguage === "en" ? "is-selected" : ""}">${escapeHTML(t("english"))}</button>
+      <button data-detail-language="tl" class="${detailLanguage === "tl" ? "is-selected" : ""}">${escapeHTML(t("filipino"))}</button>
+    </div>
+    <div class="detail-body" lang="${detailLanguage === "tl" ? "fil" : "en"}">${escapeHTML(detailText)}</div>
+    ${item.note ? `<div class="detail-note"><strong>${escapeHTML(t("ltoNote"))}</strong>${escapeHTML(item.note)}</div>` : ""}
+    <div class="detail-actions"><button class="button button-outline" id="detail-done">${escapeHTML(t("close"))}</button><button class="button ${reviewed ? "button-outline" : "button-primary"}" id="mark-reviewed" ${reviewed ? "disabled" : ""}>${escapeHTML(reviewed ? t("alreadyReviewed") : t("markReviewed"))}</button></div>`;
+  document.querySelectorAll("[data-detail-language]").forEach((button) => {
+    button.addEventListener("click", () => {
+      detailLanguage = button.dataset.detailLanguage;
+      renderDetail();
+    });
+  });
+  document.querySelector("#detail-done").addEventListener("click", closeDetail);
+  document.querySelector("#mark-reviewed").addEventListener("click", () => {
+    if (!progress.reviewed.includes(item.id)) progress.reviewed.push(item.id);
+    saveProgress();
+    renderLessons();
+    renderDetail();
+    showToast(t("reviewedToast"));
+  });
+}
+
+function closeDetail() {
+  document.querySelector("#detail-dialog").close();
+  currentDetail = null;
+}
+
+function createPracticeState(category = practiceCategory) {
+  const questions = createQuizQuestions(bank.filter((item) => category === "all" || item.category === category));
+  return { category, questions, index: 0, score: 0, finished: false };
+}
+
+function renderPractice() {
+  if (!practiceState) practiceState = createPracticeState();
+  const questionCount = practiceState.questions.length;
+  document.querySelector("#scenario-count").textContent = questionCount;
+  if (practiceState.finished || practiceState.index >= questionCount) {
+    practiceState.finished = true;
+    document.querySelector("#practice-card").innerHTML = `
+      <div class="practice-completion">
+        <span class="section-kicker">${escapeHTML(t("practiceComplete"))}</span>
+        <h2>${escapeHTML(categoryName(practiceState.category) || t("allTopics"))}</h2>
+        <p>${escapeHTML(t("practiceScore"))}</p>
+        <strong class="practice-final-score">${practiceState.score} / ${questionCount}</strong>
+        <button class="button button-primary" id="restart-practice">${escapeHTML(t("restartPractice"))}</button>
+      </div>`;
+    document.querySelector("#restart-practice").addEventListener("click", () => {
+      practiceState = createPracticeState();
+      renderPractice();
+    });
+    return;
+  }
+  const question = practiceState.questions[practiceState.index];
+  const answered = question.selected !== null;
+  const answerOptions = question.options.map((item, index) => {
+    let stateClass = "";
+    if (answered && index === question.correctIndex) stateClass = "is-correct";
+    else if (answered && index === question.selected) stateClass = "is-incorrect";
+    return `<button class="answer-option ${stateClass}" data-answer-index="${index}" aria-pressed="${question.selected === index}" ${answered ? "disabled" : ""}><span class="answer-letter">${String.fromCharCode(65 + index)}</span><span>${escapeHTML(textFor(item, "english"))}</span></button>`;
+  }).join("");
+  const feedback = answered
+    ? `<div class="answer-feedback" role="status"><strong>${escapeHTML(t(question.selected === question.correctIndex ? "correct" : "incorrect"))} ${escapeHTML(t("explanation"))}</strong>${escapeHTML(textFor(question.item, "english"))}${question.item.note ? `<p><strong>${escapeHTML(t("learningNote"))}:</strong> ${escapeHTML(question.item.note)}</p>` : ""}</div>`
+    : "";
+  const advanceLabel = practiceState.index === questionCount - 1 ? t("finishPractice") : t("nextQuestion");
+  document.querySelector("#practice-card").innerHTML = `
+    <div class="practice-meta"><strong>${escapeHTML(categoryName(question.item.category))}</strong><span class="scenario-number">${escapeHTML(t("scenarioProgress"))} · ${practiceState.index + 1} / ${questionCount}</span></div>
+    <div class="practice-question-box"><span>${escapeHTML(t("practiceQuestionLabel"))}</span><h2 lang="${language === "tl" ? "fil" : "en"}">${escapeHTML(questionPrompt(question.item))}</h2></div>
+    <div class="answer-list">${answerOptions}</div>
+    ${feedback}
+    ${answered ? `<div class="practice-controls"><button class="button button-primary" id="advance-practice">${escapeHTML(advanceLabel)} <span aria-hidden="true">→</span></button></div>` : ""}`;
+  document.querySelectorAll(".answer-option").forEach((button) => {
+    button.addEventListener("click", () => {
+      if (question.selected !== null) return;
+      question.selected = Number(button.dataset.answerIndex);
+      if (question.selected === question.correctIndex) practiceState.score += 1;
+      progress.sessions.push({
+        type: "practice",
+        score: question.selected === question.correctIndex ? 1 : 0,
+        total: 1,
+        category: question.item.category,
+        date: Date.now(),
+      });
+      saveProgress();
+      renderPractice();
+    });
+  });
+  const advanceButton = document.querySelector("#advance-practice");
+  if (advanceButton) advanceButton.addEventListener("click", () => {
+    practiceState.index += 1;
+    renderPractice();
+  });
+}
+
+function startExam() {
+  examState = {
+    questions: createQuizQuestions(bank, 60),
+    index: 0,
+    secondsRemaining: 60 * 60,
+    finished: false,
+    timer: null,
+  };
+  document.querySelector("#exam-intro").hidden = true;
+  document.querySelector("#exam-results").hidden = true;
+  document.querySelector("#exam-session").hidden = false;
+  renderExamQuestion();
+  examState.timer = window.setInterval(() => {
+    if (!examState || examState.finished) return;
+    examState.secondsRemaining -= 1;
+    const timer = document.querySelector("#exam-timer");
+    if (timer) {
+      timer.textContent = formatTime(examState.secondsRemaining);
+      timer.classList.toggle("is-low", examState.secondsRemaining <= 300);
+    }
+    if (examState.secondsRemaining <= 0) finishExam(true);
+  }, 1000);
+}
+
+function formatTime(seconds) {
+  const minutes = Math.floor(seconds / 60).toString().padStart(2, "0");
+  const remaining = (seconds % 60).toString().padStart(2, "0");
+  return `${minutes}:${remaining}`;
+}
+
+function renderExamQuestion() {
+  if (!examState || examState.finished) return;
+  const { questions, index, secondsRemaining } = examState;
+  const question = questions[index];
+  const answered = questions.filter((item) => item.selected !== null).length;
+  document.querySelector("#exam-session").innerHTML = `
+    <div class="exam-topline"><span class="exam-progress-label">${escapeHTML(t("question"))} <strong>${index + 1}</strong> ${escapeHTML(t("of"))} ${questions.length} · ${answered} ${language === "en" ? "answered" : "nasagot"}</span><div class="exam-session-actions"><span class="exam-timer ${secondsRemaining <= 300 ? "is-low" : ""}" id="exam-timer">${formatTime(secondsRemaining)}</span><button class="exam-stop-button" id="exam-stop" type="button">${escapeHTML(t("stopExam"))}</button></div></div>
+    <div class="exam-progress-track"><i style="width:${((index + 1) / questions.length) * 100}%"></i></div>
+    <p class="exam-question">${escapeHTML(questionPrompt(question.item))}</p>
+    <div class="exam-choice-list">${question.options.map((option, optionIndex) => {
+      const selected = question.selected === optionIndex;
+      return `<button class="exam-choice ${selected ? "is-selected" : ""}" data-exam-option="${optionIndex}" aria-pressed="${selected}"><span class="answer-letter">${String.fromCharCode(65 + optionIndex)}</span><span>${escapeHTML(textFor(option, "english"))}</span><span class="exam-choice-indicator" aria-hidden="true">${selected ? "✓" : ""}</span></button>`;
+    }).join("")}</div>
+    <div class="exam-bottom"><span>${60 - answered} ${escapeHTML(t("unanswered"))}</span><div class="exam-bottom-actions">
+      <button class="button button-outline" id="exam-previous" ${index === 0 ? "disabled" : ""}>← ${escapeHTML(t("previous"))}</button>
+      ${index < questions.length - 1
+        ? `<button class="button button-primary" id="exam-next">${escapeHTML(t("next"))} →</button>`
+        : `<button class="button button-primary" id="exam-submit">${escapeHTML(t("submitExam"))}</button>`}
+    </div></div>`;
+  document.querySelectorAll("[data-exam-option]").forEach((button) => {
+    button.addEventListener("click", () => {
+      question.selected = Number(button.dataset.examOption);
+      renderExamQuestion();
+    });
+  });
+  document.querySelector("#exam-previous").addEventListener("click", () => {
+    if (examState.index > 0) examState.index -= 1;
+    renderExamQuestion();
+  });
+  document.querySelector("#exam-stop").addEventListener("click", stopExam);
+  const nextButton = document.querySelector("#exam-next");
+  if (nextButton) nextButton.addEventListener("click", () => {
+    if (examState.index < questions.length - 1) examState.index += 1;
+    renderExamQuestion();
+  });
+  const submitButton = document.querySelector("#exam-submit");
+  if (submitButton) submitButton.addEventListener("click", () => {
+    if (window.confirm(t("submitConfirm"))) finishExam(false);
+  });
+}
+
+function stopExam() {
+  if (!examState || examState.finished || !window.confirm(t("stopExamConfirm"))) return;
+  window.clearInterval(examState.timer);
+  examState.finished = true;
+  resetExamView();
+  showToast(t("examStopped"));
+}
+
+function finishExam(timeUp) {
+  if (!examState || examState.finished) return;
+  examState.finished = true;
+  window.clearInterval(examState.timer);
+  const correctAnswers = examState.questions.filter((question) => question.selected === question.correctIndex).length;
+  progress.sessions.push({
+    type: "exam",
+    score: correctAnswers,
+    total: examState.questions.length,
+    category: "All topics",
+    date: Date.now(),
+  });
+  saveProgress();
+  renderExamResults(correctAnswers, timeUp);
+}
+
+function renderExamResults(score, timeUp) {
+  const percentage = Math.round((score / examState.questions.length) * 100);
+  const missed = examState.questions.filter((question) => question.selected !== question.correctIndex);
+  document.querySelector("#exam-session").hidden = true;
+  document.querySelector("#exam-results").hidden = false;
+  document.querySelector("#exam-results").innerHTML = `
+    <div class="result-heading"><span class="section-kicker">${escapeHTML(t("examResultsTitle").toLocaleUpperCase())}</span><h2>${timeUp ? escapeHTML(t("examTimeUp")) : percentage >= 80 ? escapeHTML(language === "en" ? "Strong road-safety knowledge." : "Mahusay ang kaalaman mo sa kaligtasan.") : escapeHTML(language === "en" ? "Keep building your road knowledge." : "Ipagpatuloy ang pag-aaral sa kaligtasan sa kalsada.")}</h2><p>${score} / ${examState.questions.length} ${escapeHTML(t("scoreLabel"))} · ${percentage}%</p><div class="result-score">${percentage}%<span>${score} / 60</span></div><p>${missed.length === 0 ? escapeHTML(t("allCorrect")) : escapeHTML(t("reviewMistakes"))}</p></div>
+    ${missed.length ? `<div class="section-kicker">${escapeHTML(t("examReview"))}</div><div class="result-review">${missed.map((question) => `<article class="result-answer is-wrong"><strong>${escapeHTML(question.item.title)}</strong><span>${escapeHTML(t("yourAnswer"))}: ${escapeHTML(question.selected === null ? "—" : textFor(question.options[question.selected], "english"))}</span><span>${escapeHTML(t("correctAnswer"))}: ${escapeHTML(textFor(question.item, "english"))}</span></article>`).join("")}</div>` : ""}
+    <div class="result-actions"><button class="button button-outline" id="exam-done">${escapeHTML(t("done"))}</button><button class="button button-primary" id="exam-retry">${escapeHTML(t("retryExam"))}</button></div>`;
+  document.querySelector("#exam-done").addEventListener("click", resetExamView);
+  document.querySelector("#exam-retry").addEventListener("click", startExam);
+  showToast(t("scoreToast"));
+}
+
+function resetExamView() {
+  if (examState && examState.timer) window.clearInterval(examState.timer);
+  examState = null;
+  document.querySelector("#exam-intro").hidden = false;
+  document.querySelector("#exam-session").hidden = true;
+  document.querySelector("#exam-results").hidden = true;
+}
+
+function updateDashboardProgress() {
+  const ratio = bank.length ? Math.round((progress.reviewed.length / bank.length) * 100) : 0;
+  document.querySelector("#progress-label").innerHTML = `${ratio}% <span>${escapeHTML(t("reviewed"))}</span>`;
+  document.querySelector("#progress-bar").style.width = `${ratio}%`;
+  const continueTitle = document.querySelector("#continue-title");
+  const continueSubtitle = document.querySelector("#continue-subtitle");
+  if (progress.reviewed.length) {
+    continueTitle.textContent = language === "en" ? `You've reviewed ${progress.reviewed.length} of ${bank.length} learning cards.` : `Nirepaso mo na ang ${progress.reviewed.length} sa ${bank.length} kard ng kaalaman.`;
+    continueSubtitle.textContent = language === "en" ? "Keep going — a few minutes of learning can make every trip safer." : "Ipagpatuloy — makatutulong sa kaligtasan ang ilang minutong pag-aaral.";
+  } else {
+    continueTitle.textContent = t("welcomeProgress");
+    continueSubtitle.textContent = t("welcomeProgressSub");
+  }
+}
+
+function renderProgress() {
+  const examSessions = progress.sessions.filter((session) => session.type === "exam");
+  const practiceSessions = progress.sessions.filter((session) => session.type === "practice");
+  const best = examSessions.reduce((high, session) => Math.max(high, Math.round((session.score / session.total) * 100)), 0);
+  document.querySelector("#progress-overview").innerHTML = `
+    <article class="progress-stat"><span>${escapeHTML(t("cardsReviewed"))}</span><strong>${progress.reviewed.length}<small> / ${bank.length}</small></strong><span class="progress-track"><i style="width:${bank.length ? (progress.reviewed.length / bank.length) * 100 : 0}%"></i></span></article>
+    <article class="progress-stat"><span>${escapeHTML(t("practiceSessions"))}</span><strong>${practiceSessions.length}</strong><small>${escapeHTML(t("practiceTitle"))}</small></article>
+    <article class="progress-stat"><span>${escapeHTML(t("mockExams"))}</span><strong>${examSessions.length}</strong><small>${escapeHTML(t("bestScore"))}: ${best}%</small></article>`;
+  document.querySelector("#topic-progress-list").innerHTML = categories.map((category) => {
+    const items = bank.filter((item) => item.category === category);
+    const reviewed = items.filter((item) => progress.reviewed.includes(item.id)).length;
+    const percent = items.length ? Math.round((reviewed / items.length) * 100) : 0;
+    return `<div class="topic-progress-row"><strong>${escapeHTML(categoryName(category))}</strong><span>${reviewed}/${items.length}</span><span class="progress-track"><i style="width:${percent}%"></i></span></div>`;
+  }).join("");
+  const recent = [...progress.sessions].sort((a, b) => b.date - a.date).slice(0, 7);
+  document.querySelector("#activity-list").innerHTML = recent.length
+    ? recent.map((session) => {
+      const title = session.type === "exam" ? t("examSession") : t("practiceSession");
+      const date = new Intl.DateTimeFormat(language === "en" ? "en" : "fil", { month: "short", day: "numeric" }).format(new Date(session.date));
+      const score = Math.round((session.score / session.total) * 100);
+      return `<div class="activity-row"><span class="activity-dot">${session.type === "exam" ? "◷" : "✓"}</span><span><strong>${escapeHTML(title)}</strong><small>${escapeHTML(date)} · ${escapeHTML(categoryName(session.category) || session.category)}</small></span><span class="activity-score">${score}%</span></div>`;
+    }).join("")
+    : `<p class="activity-empty">${escapeHTML(t("noActivity"))}</p>`;
+}
+
+document.querySelectorAll(".nav-link[data-view]").forEach((button) => {
+  button.addEventListener("click", () => setView(button.dataset.view));
+});
+
+document.querySelectorAll("[data-action='view']").forEach((button) => {
+  button.addEventListener("click", () => {
+    if (button.dataset.category) {
+      currentCategory = button.dataset.category;
+      renderTopicFilters();
+      renderLessons();
+    }
+    setView(button.dataset.target);
+  });
+});
+
+document.querySelector("#topic-shortcuts").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-category]");
+  if (!button) return;
+  currentCategory = button.dataset.category;
+  document.querySelector("#learn-category").value = currentCategory;
+  renderTopicFilters();
+  renderLessons();
+});
+
+document.querySelector("#learn-category").addEventListener("change", (event) => {
+  currentCategory = event.target.value;
+  renderTopicFilters();
+  renderLessons();
+});
+document.querySelector("#practice-category").addEventListener("change", (event) => {
+  practiceCategory = event.target.value;
+  practiceState = createPracticeState();
+  renderPractice();
+});
+document.querySelector("#learn-search").addEventListener("input", renderLessons);
+document.querySelector("#sign-search").addEventListener("input", renderSigns);
+document.querySelector("#sign-categories").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-sign-category]");
+  if (!button) return;
+  currentSignCategory = button.dataset.signCategory;
+  renderSignCategoryFilters();
+  renderSigns();
+});
+
+document.querySelector("#lesson-grid").addEventListener("click", (event) => {
+  const card = event.target.closest("[data-item-id]");
+  if (card) openDetail(bank.find((item) => item.id === card.dataset.itemId));
+});
+document.querySelector("#sign-grid").addEventListener("click", (event) => {
+  const card = event.target.closest("[data-item-id]");
+  if (card) openDetail(bank.find((item) => item.id === card.dataset.itemId));
+});
+document.querySelector("#dialog-close").addEventListener("click", closeDetail);
+document.querySelector("#detail-dialog").addEventListener("click", (event) => {
+  if (event.target === event.currentTarget) closeDetail();
+});
+
+document.querySelector("#language-switch").addEventListener("click", () => {
+  language = language === "en" ? "tl" : "en";
+  applyTranslations();
+});
+
+document.querySelector("#theme-switch").addEventListener("click", () => {
+  darkMode = !darkMode;
+  applyTheme();
+  try {
+    localStorage.setItem(themeStorageKey, darkMode ? "dark" : "light");
+  } catch (error) {
+    console.error("Could not save the RUTA theme preference:", error);
+    showToast("Your theme preference could not be saved.");
+  }
+});
+
+document.querySelector("#menu-button").addEventListener("click", () => {
+  const menuButton = document.querySelector("#menu-button");
+  if (desktopNavigation) {
+    const collapsed = document.querySelector(".app-shell").classList.toggle("sidebar-collapsed");
+    menuButton.setAttribute("aria-expanded", String(!collapsed));
+    menuButton.setAttribute("aria-label", collapsed ? "Show navigation" : "Hide navigation");
+    return;
+  }
+  const open = !document.querySelector("#sidebar").classList.contains("is-open");
+  document.querySelector("#sidebar").classList.toggle("is-open", open);
+  document.querySelector("#sidebar-scrim").classList.toggle("is-visible", open);
+  menuButton.setAttribute("aria-expanded", String(open));
+  menuButton.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
+});
+window.addEventListener("resize", () => {
+  const nextDesktopNavigation = window.matchMedia("(min-width: 761px)").matches;
+  if (nextDesktopNavigation === desktopNavigation) return;
+  desktopNavigation = nextDesktopNavigation;
+  document.querySelector(".app-shell").classList.remove("sidebar-collapsed");
+  document.querySelector("#sidebar").classList.remove("is-open");
+  document.querySelector("#sidebar-scrim").classList.remove("is-visible");
+  document.querySelector("#menu-button").setAttribute("aria-expanded", String(desktopNavigation));
+  document.querySelector("#menu-button").setAttribute("aria-label", desktopNavigation ? "Hide navigation" : "Open navigation");
+});
+document.querySelector("#sidebar-scrim").addEventListener("click", () => {
+  document.querySelector("#sidebar").classList.remove("is-open");
+  document.querySelector("#sidebar-scrim").classList.remove("is-visible");
+  document.querySelector("#menu-button").setAttribute("aria-expanded", "false");
+});
+
+document.querySelector("#start-exam").addEventListener("click", startExam);
+document.querySelector("#reset-progress").addEventListener("click", () => {
+  if (!window.confirm(t("clearConfirm"))) return;
+  progress = { reviewed: [], sessions: [] };
+  saveProgress();
+  renderLessons();
+  renderProgress();
+  showToast(t("resetToast"));
+});
+
+function initialize() {
+  document.querySelector("#menu-button").setAttribute("aria-expanded", String(desktopNavigation));
+  document.querySelector("#menu-button").setAttribute("aria-label", desktopNavigation ? "Hide navigation" : "Open navigation");
+  if (!bank.length) {
+    document.querySelector("#home-title").textContent = t("bankError");
+    console.error("RUTA question bank is missing or empty.");
+    return;
+  }
+  renderPracticeCategories();
+  renderTopicFilters();
+  renderLessons();
+  renderSigns();
+  renderProgress();
+  updateDashboardProgress();
+  document.querySelector("#learn-category").value = "all";
+  document.querySelector("#learn-total").textContent = `${lessonItems.length} ${t("lesson")}s`;
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    navigator.serviceWorker.register("./service-worker.js").catch((error) => {
+      console.error("RUTA offline cache could not be installed:", error);
+      showToast("Offline caching could not be enabled. The app still works while this page is open.");
+    });
+  }
+}
+
+darkMode = readThemePreference();
+applyTranslations();
+initialize();

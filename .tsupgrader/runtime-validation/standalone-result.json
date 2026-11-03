@@ -1,0 +1,82 @@
+{
+  "planHash": "aca49a5a96715469f28475f8787082136e11bcb5712269b09078e8d1fc6ae479",
+  "phase": "standalone",
+  "recordedAtUtc": "2026-11-03T02:18:14.7532754Z",
+  "retryCount": 2,
+  "resetBaseline": false,
+  "complete": true,
+  "result": {
+    "setupSucceeded": true,
+    "setupDurationMs": 0,
+    "setupFailureOutput": null,
+    "assertions": [
+      {
+        "name": "tests-pass",
+        "kind": "process",
+        "verificationMethod": "test-results",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "...\r\n----------------------------------------------------------------------\r\nRan 3 tests in 0.006s\r\n\r\nOK\r\n",
+        "durationMs": 508,
+        "testResults": {
+          "testFramework": "unknown",
+          "runnerDetectedFrom": "none",
+          "testsTotal": 0,
+          "testsPassed": 0,
+          "testsFailed": 0,
+          "testsSkipped": 0,
+          "parseFailed": true
+        }
+      },
+      {
+        "name": "app-index-served",
+        "kind": "http-probe",
+        "verificationMethod": "http-status",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": null,
+        "outputSample": "HTTP 200\n\u003C!doctype html\u003E\r\n\u003Chtml lang=\u0022en\u0022\u003E\r\n  \u003Chead\u003E\r\n    \u003Cmeta charset=\u0022UTF-8\u0022 /\u003E\r\n    \u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1.0\u0022 /\u003E\r\n    \u003Cmeta name=\u0022theme-color\u0022 content=\u0022#f6f7f9\u0022 /\u003E\r\n    \u003Cmeta name=\u0022description\u0022 content=\u0022RUTA is your bilingual, offline-friendly guide to Philippine road signs, traffic rules, and road safety.\u0022 /\u003E\r\n    \u003Ctitle\u003ERUTA \u2014 Road Utility for Traffic Awareness\u003C/title\u003E\r\n    \u003Clink rel=\u0022manifest\u0022 href=\u0022manifest.json\u0022 /\u003E\r\n    \u003Clink rel=\u0022stylesheet\u0022 href=\u0022style.css\u0022 /\u003E\r\n    \u003Cscript src=\u0022question-bank.js\u0022 defer\u003E\u003C/script\u003E\r\n    \u003Cscript src=\u0022script.js\u0022 defer\u003E\u003C/script\u003E\r\n  \u003C/head\u003E\r\n  \u003Cbody\u003E\r\n    \u003Cdiv class=\u0022app-shell\u0022\u003E\r\n      \u003Caside class=\u0022sidebar\u0022 id=\u0022sidebar\u0022 aria-label=\u0022Main navigation\u0022\u003E\r\n        \u003Ca class=\u0022brand\u0022 href=\u0022#home\u0022 aria-label=\u0022RUTA home\u0022\u003E\r\n          \u003Cspan class=\u0022brand-mark\u0022 aria-hidden=\u0022true\u0022\u003E\r\n            \u003Csvg viewBox=\u00220 0 32 32\u0022\u003E\u003Cpath d=\u0022M7 23.5 13.2 8h5.6L25 23.5h-5.3l-1.1-3.1h-6.2l-1.1 3.1H7Z\u0022 fill=\u0022currentColor\u0022/\u003E\u003Cpath d=\u0022m14 16.8 1.8-4.9 1.8 4.9H14Z\u0022 fill=\u0022#1762f3\u0022/\u003E\u003C/svg\u003E\r\n          \u003C/span\u003E\r\n          \u003Cspan\u003ERUTA\u003Cspan class=\u0022brand-period\u0022\u003E.\u003C/span\u003E\u003C/span\u003E\r\n        \u003C/a\u003E\r\n\r\n        \u003Cdiv class=\u0022sidebar-caption\u0022\u003ELEARN TO SHARE THE ROAD\u003C/div\u003E\r\n        \u003Cnav class=\u0022nav-list\u0022 aria-label=\u0022Learning sections\u0022\u003E\r\n          \u003Cbutton class=\u0022nav-link is-active\u0022 data-view=\u0022home\u0022\u003E\r\n            \u003Csvg viewBox=\u00220 0 24 24\u0022 aria-hidden=\u0022true\u0022\u003E\u003Crect x=\u00224\u0022 y=\u00224\u0022 width=\u00226\u0022 height=\u00226\u0022 rx=\u00221.5\u0022/\u003E\u003Crect x=\u002214\u0022 y=\u00224\u0022 width=\u00226\u0022 height=\u00226\u0022 rx=\u00221.5\u0022/\u003E\u003Crect x=\u00224\u0022 y=\u002214\u0022 width=\u00226\u0022 height=\u00226\u0022 rx=\u00221.5\u0022/\u003E\u003Crect x=\u002214\u0022 y=\u002214\u0022 width=\u00226\u0022 height=\u00226\u0022 rx=\u00221.5\u0022/\u003E\u003C/svg\u003E\u003Cspan data-i18n=\u0022navHome\u0022\u003EHome\u003C/span\u003E\r\n          \u003C/button\u003E\r\n          \u003Cbutton class=\u0022nav-link\u0022 data-view=\u0022learn\u0022\u003E\r\n            \u003Csvg viewBox=\u00220 0 24 24\u0022 aria-hidden=\u0022true\u0022\u003E\u003Cpath d=\u0022M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z\u0022/\u003E\u003Cpath d=\u0022M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 7h8m-8 4h6\u0022/\u003E\u003C/svg\u003E\u003Cspan data-i18n=\u0022navLearn\u0022\u003EStudy guide\u003C/span\u003E\r\n          \u003C/button\u003E\r\n          \u003Cbutton class=\u0022nav-link\u0022 data-view=\u0022signs\u0022\u003E\r\n            \u003Csvg viewBox=\u00220 0 24 24\u0022 aria-hidden=\u0022true\u0022\u003E\u003Cpath d=\u0022m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z\u0022/\u003E\u003Cpath d=\u0022M8.5 12h7m-3.5-3.5v7\u0022/\u003E\u003C/svg\u003E\u003Cspan data-i18n=\u0022navSigns\u0022\u003ERoad signs\u003C/span\u003E\r\n          \u003C/button\u003E\r\n          \u003Cbutton class=\u0022nav-link\u0022 data-view=\u0022practice\u0022\u003E\r\n            \u003Csvg viewBox=\u00220 0 24 24\u0022 aria-hidden=\u0022true\u0022\u003E\u003Cpath d=\u0022M8 5h12M8 12h12M8 19h12M4 5h.01M4 12h.01M4 19h.01\u0022/\u003E\u003Cpath d=\u0022m3 11 1 1 2-2\u0022/\u003E\u003C/svg\u003E\u003Cspan data-i18n=\u0022navPractice\u0022\u003EScenario practice\u003C/span\u003E\r\n          \u003C/button\u003E\r\n          \u003Cbutton class=\u0022nav-link\u0022 data-view=\u0022exam\u0022\u003E\r\n            \u003Csvg viewBox=\u00220 0 24 24\u0022 aria-hidden=\u0022true\u0022\u003E\u003Ccircle cx=\u002212\u0022 cy=\u002212\u0022 r=\u00229\u0022/\u003E\u003Cpath d=\u0022M12 7v5l3 2\u0022/\u003E\u003C/svg\u003E\u003Cspan data-i18n=\u0022navExam\u0022\u003EMock exam\u003C/span\u003E\u003Cspan class=\u0022nav-badge\u0022\u003E60\u003C/span\u003E\r\n          \u003C/button\u003E\r\n          \u003Cbutton class=\u0022nav-link\u0022 data-view=\u0022progress\u0022\u003E\r\n            \u003Csvg viewBox=\u00220 0 24 24\u0022 aria-hidden=\u0022true\u0022\u003E\u003Cpath d=\u0022M4 19V5m0 14h16\u0022/\u003E\u003Cpath d=\u0022m7 15 4-4 3 2 5-6\u0022/\u003E\u003C/svg\u003E\u003Cspan data-i18n=\u0022navProgress\u0022\u003EMy progress\u003C/span\u003E\r\n          \u003C/button\u003E\r\n        \u003C/nav\u003E\r\n\r\n        \u003Cdiv class=\u0022sidebar-bottom\u0022\u003E\r\n          \u003Cdiv class=\u0022offline-card\u0022\u003E\r\n            \u003Cspan class=\u0022offline-icon\u0022 aria-hidden=\u0022true\u0022\u003E\u003Csvg viewBox=\u00220 0 20 20\u0022\u003E\u003Cpath d=\u0022M3 7a11 11 0 0 1 14 0M5.5 10a7 7 0 0 1 9 0M8 13a3 3 0 0 1 4 0m-2 3h.01\u0022/\u003E\u003C/svg\u003E\u003C/span\u003E\r\n            \u003Cspan\u003E\u003Cstrong data-i18n=\u0022offlineReady\u0022\u003EReady offline\u003C/strong\u003E\u003Csmall data-i18n=\u0022offlineDesc\u0022\u003EYour road guide, anywhere.\u003C/small\u003E\u003C/span\u003E\r\n            \u003Ci aria-hidden=\u0022true\u0022\u003E\u003C/i\u003E\r\n          \u003C/div\u003E\r\n          \u003Cbutton class=\u0022language-switch\u0022 id=\u0022language-switch\u0022 aria-label=\u0022Switch language to Filipino\u0022\u003E\u003Cspan class=\u0022language-globe\u0022\u003E\u6587\u003C/span\u003E\u003Cspan data-i18n=\u0022languageLabel\u0022\u003ELanguage\u003C/span\u003E\u003Cstrong id=\u0022language-value\u0022\u003EEnglish\u003C/strong\u003E\u003Csvg viewBox=\u00220 0 20 20\u0022 aria-hidden=\u0022true\u0022\u003E\u003Cpath d=\u0022m6 8 4 4 4-4\u0022/\u003E\u003C/svg\u003E\u003C/button\u003E\r\n          \u003Cbutton class=\u0022theme-switch\u0022 id=\u0022theme-switch\u0022 type=\u0022button\u0022 aria-pressed=\u0022false\u0022\u003E\r\n            \u003Csvg class=\u0022theme-icon theme-icon-moon\u0022 viewBox=\u00220 0 20 20\u0022 aria-hidden=\u0022true\u0022\u003E\u003Cpath d=\u0022M16.4 12.8A7.3 7.3 0 0 1 7.2 3.6a7.5 7.5 0 1 0 9.2 9.2Z\u0022/\u003E\u003C/svg\u003E\r\n\u2026[truncated]",
+        "durationMs": 603
+      }
+    ],
+    "executions": [
+      {
+        "source": "tests-pass",
+        "resolvedExecutable": "C:\\Users\\Karlo\\AppData\\Local\\Microsoft\\WindowsApps\\python.EXE",
+        "args": [
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          ".tsupgrader/runtime-validation",
+          "-p",
+          "test_*.py"
+        ],
+        "cwd": "C:\\Users\\Karlo\\Downloads\\WEB app RUta",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "app-index-served",
+        "resolvedExecutable": "C:\\Users\\Karlo\\AppData\\Local\\Microsoft\\WindowsApps\\python.EXE",
+        "args": [
+          "-m",
+          "http.server",
+          "4173",
+          "--bind",
+          "127.0.0.1"
+        ],
+        "cwd": "C:\\Users\\Karlo\\Downloads\\WEB app RUta",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      }
+    ]
+  }
+}
