@@ -1,4 +1,4 @@
-const CACHE_NAME = "ruta-road-guide-v7";
+const CACHE_NAME = "ruta-road-guide-v13";
 const APP_FILES = [
   "./",
   "./index.html",

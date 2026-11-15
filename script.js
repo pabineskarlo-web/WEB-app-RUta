@@ -5,6 +5,63 @@ const categories = [...new Set(bank.map((item) => item.category))];
 const lessonItems = bank.filter((item) => item.category !== "Road signs");
 const signItems = bank.filter((item) => item.category === "Road signs");
 
+const assistantTranslations = {
+  en: {
+    title: "RUTA learning assistant",
+    status: "Here to help you learn",
+    health: {
+      checking: "Checking chat server...",
+      ready: "Local AI assistant ready",
+      ollamaUnavailable: "Ollama isn't running — start Ollama to chat",
+      modelMissing: "Model missing — run ollama pull {model}",
+      serverUnavailable: "Can't reach chat server — use the URL printed by python server.py",
+    },
+    launcher: "Open RUTA learning assistant",
+    minimize: "Minimize chat",
+    inputLabel: "Ask RUTA a question",
+    placeholder: "Ask about lessons or RUTA...",
+    send: "Send message",
+    disclaimer: "Your messages and lesson progress are processed locally by Ollama on this computer. Learning guidance only; follow current official traffic guidance.",
+    welcome: "Hi! I can help you choose a lesson, understand your progress, or find your way around RUTA. What would you like to learn?",
+    suggestions: [
+      ["Where should I start?", "Where should I start learning?"],
+      ["What can I do here?", "What can I do in RUTA?"],
+      ["Recommend a lesson", "Recommend a lesson based on my progress."],
+    ],
+    thinking: "Thinking...",
+    failed: "I couldn't reach the learning assistant. Check your connection and try again.",
+    serverUnavailable: "Can't reach the chat server. Open the same URL printed by python server.py and make sure its server window is still running.",
+    invalidReply: "I couldn't read the assistant's reply. Please try again.",
+  },
+  tl: {
+    title: "Katulong sa pag-aaral ng RUTA",
+    status: "Handang tumulong sa pag-aaral",
+    health: {
+      checking: "Sinusuri ang chat server...",
+      ready: "Handa na ang lokal na AI assistant",
+      ollamaUnavailable: "Hindi tumatakbo ang Ollama — buksan ito para makipag-chat",
+      modelMissing: "Wala ang model — patakbuhin ang ollama pull {model}",
+      serverUnavailable: "Hindi maabot ang chat server — gamitin ang URL mula sa python server.py",
+    },
+    launcher: "Buksan ang katulong sa pag-aaral ng RUTA",
+    minimize: "Isara ang chat",
+    inputLabel: "Magtanong sa RUTA",
+    placeholder: "Magtanong tungkol sa aralin o RUTA...",
+    send: "Ipadala ang mensahe",
+    disclaimer: "Pinoproseso nang lokal ng Ollama sa computer na ito ang iyong mga mensahe at progreso. Gabay lamang; sundin ang kasalukuyang opisyal na gabay sa trapiko.",
+    welcome: "Kumusta! Matutulungan kitang pumili ng aralin, unawain ang iyong progreso, o maglibot sa RUTA. Ano ang gusto mong matutuhan?",
+    suggestions: [
+      ["Saan ako magsisimula?", "Saan ako dapat magsimulang mag-aral?"],
+      ["Ano ang laman ng RUTA?", "Ano ang maaari kong gawin sa RUTA?"],
+      ["Magrekomenda ng aralin", "Magrekomenda ng aralin batay sa aking progreso."],
+    ],
+    thinking: "Nag-iisip...",
+    failed: "Hindi maabot ang katulong sa pag-aaral. Suriin ang koneksyon at subukan muli.",
+    serverUnavailable: "Hindi maabot ang chat server. Buksan ang parehong URL na inilabas ng python server.py at tiyaking tumatakbo pa ang server.",
+    invalidReply: "Hindi mabasa ang sagot ng katulong. Pakisubukan muli.",
+  },
+};
+
 const translations = {
   en: {
     navHome: "Home", navLearn: "Study guide", navSigns: "Road signs", navPractice: "Scenario practice", navExam: "Mock exam", navProgress: "My progress",
@@ -125,6 +182,12 @@ let practiceState = null;
 let practiceCategory = "all";
 let examState = null;
 let desktopNavigation = window.matchMedia("(min-width: 761px)").matches;
+const assistantDesktop = window.matchMedia("(min-width: 1440px)");
+let assistantConversation = [];
+let assistantOpen = false;
+let assistantBusy = false;
+let assistantHealthState = "checking";
+let assistantModel = "qwen2.5:1.5b";
 
 function readThemePreference() {
   try {
@@ -230,6 +293,7 @@ function applyTranslations() {
   document.querySelectorAll("[data-i18n-placeholder]").forEach((element) => {
     element.placeholder = t(element.dataset.i18nPlaceholder);
   });
+  renderAssistantLabels();
   document.querySelector("#language-value").textContent = language === "en" ? "English" : "Filipino";
   document.querySelector("#language-switch").setAttribute(
     "aria-label",
@@ -653,6 +717,180 @@ function renderProgress() {
     : `<p class="activity-empty">${escapeHTML(t("noActivity"))}</p>`;
 }
 
+function assistantCopy() {
+  return assistantTranslations[language];
+}
+
+function renderAssistantLabels() {
+  const copy = assistantCopy();
+  document.querySelector("#assistant-title").textContent = copy.title;
+  document.querySelector("#assistant-status").textContent = assistantHealthState === "checking" ? copy.health.checking
+    : assistantHealthState === "ready" ? copy.health.ready
+      : assistantHealthState === "ollamaUnavailable" ? copy.health.ollamaUnavailable
+        : assistantHealthState === "modelMissing" ? copy.health.modelMissing.replace("{model}", assistantModel)
+          : assistantHealthState === "serverUnavailable" ? copy.health.serverUnavailable : copy.status;
+  document.querySelector("#assistant-input").placeholder = copy.placeholder;
+  document.querySelector('label[for="assistant-input"]').textContent = copy.inputLabel;
+  document.querySelector("#assistant-send").setAttribute("aria-label", copy.send);
+  document.querySelector("#assistant-close").setAttribute("aria-label", copy.minimize);
+  document.querySelector("#assistant-disclaimer").textContent = copy.disclaimer;
+  document.querySelector("#assistant-launcher").setAttribute("aria-label", assistantOpen ? copy.minimize : copy.launcher);
+  document.querySelectorAll("[data-chat-prompt-index]").forEach((button) => {
+    const [label, prompt] = copy.suggestions[Number(button.dataset.chatPromptIndex)];
+    button.textContent = label;
+    button.dataset.chatPrompt = prompt;
+  });
+  const welcome = document.querySelector("[data-assistant-welcome]");
+  if (welcome && assistantConversation.length === 0) welcome.textContent = copy.welcome;
+}
+
+function addAssistantMessage(role, text, isWelcome = false) {
+  const message = document.createElement("article");
+  message.className = `assistant-message ${role === "user" ? "is-user" : "is-assistant"}`;
+  if (isWelcome) message.dataset.assistantWelcome = "true";
+  const content = document.createElement("p");
+  content.textContent = text;
+  message.append(content);
+  document.querySelector("#assistant-messages").append(message);
+  document.querySelector("#assistant-messages").scrollTop = document.querySelector("#assistant-messages").scrollHeight;
+  return message;
+}
+
+function setAssistantOpen(open, returnFocus = false, focusInput = true) {
+  assistantOpen = open;
+  document.querySelector("#assistant-panel").hidden = !open;
+  document.querySelector("#assistant-launcher").setAttribute("aria-expanded", String(open));
+  document.querySelector("#assistant-launcher").setAttribute("aria-label", open ? assistantCopy().minimize : assistantCopy().launcher);
+  document.querySelector(".app-shell").classList.toggle("has-assistant-open", open && assistantDesktop.matches);
+  document.querySelector("#assistant-widget").classList.toggle("is-open", open);
+  if (open) {
+    if (focusInput) document.querySelector("#assistant-input").focus();
+    document.querySelector("#assistant-messages").scrollTop = document.querySelector("#assistant-messages").scrollHeight;
+  } else if (returnFocus) {
+    document.querySelector("#assistant-launcher").focus();
+  }
+}
+
+function assistantContext() {
+  return {
+    language: language === "en" ? "English" : "Filipino",
+    currentSection: viewLabels[currentView][language],
+    appFeatures: [
+      "Bilingual study guide with practical lessons and Philippine road-safety topics",
+      "Road sign library with 17 sign references",
+      "Scenario practice with immediate explanations",
+      "60-question, 60-minute mock exam",
+      "Local learning progress and topic history",
+      "Offline-friendly reference content; AI chat requires an internet connection",
+    ],
+    progress: {
+      reviewedCards: progress.reviewed.length,
+      totalCards: bank.length,
+      topics: categories.map((category) => {
+        const items = bank.filter((item) => item.category === category);
+        const reviewed = items.filter((item) => progress.reviewed.includes(item.id)).length;
+        return { topic: categoryName(category), reviewed, total: items.length };
+      }),
+    },
+    availableLessons: lessonItems.map((item) => ({
+      title: item.title,
+      topic: item.topic,
+      category: categoryName(item.category),
+      reviewed: progress.reviewed.includes(item.id),
+    })),
+  };
+}
+
+function setAssistantBusy(busy) {
+  assistantBusy = busy;
+  document.querySelector("#assistant-form").setAttribute("aria-busy", String(busy));
+  document.querySelector("#assistant-input").disabled = busy;
+  document.querySelector("#assistant-send").disabled = busy;
+}
+
+async function sendAssistantMessage(text) {
+  const message = text.trim();
+  if (!message || assistantBusy) return;
+
+  assistantConversation.push({ role: "user", text: message });
+  addAssistantMessage("user", message);
+  document.querySelector("#assistant-suggestions").hidden = true;
+  document.querySelector("#assistant-input").value = "";
+  setAssistantBusy(true);
+  const typing = addAssistantMessage("model", assistantCopy().thinking);
+  typing.classList.add("is-typing");
+
+  try {
+    const messages = assistantConversation.slice(-10);
+    if (messages[0]?.role === "model") messages.shift();
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages, context: assistantContext() }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || assistantCopy().failed);
+    if (typeof result.reply !== "string" || !result.reply.trim()) throw new Error(assistantCopy().invalidReply);
+    assistantConversation.push({ role: "model", text: result.reply });
+    if (assistantConversation.length > 20) assistantConversation.splice(0, assistantConversation.length - 20);
+    addAssistantMessage("model", result.reply);
+  } catch (error) {
+    console.error("RUTA learning assistant request failed:", error);
+    assistantConversation.pop();
+    addAssistantMessage("model", error instanceof TypeError ? assistantCopy().serverUnavailable : error.message || assistantCopy().failed);
+  } finally {
+    typing.remove();
+    setAssistantBusy(false);
+    document.querySelector("#assistant-input").focus();
+  }
+}
+
+function initializeAssistant() {
+  renderAssistantLabels();
+  addAssistantMessage("model", assistantCopy().welcome, true);
+  setAssistantOpen(assistantDesktop.matches, false, false);
+  checkAssistantAvailability();
+  assistantDesktop.addEventListener("change", (event) => {
+    if (!event.matches && assistantOpen) setAssistantOpen(false);
+  });
+  window.addEventListener("resize", () => {
+    if (!assistantDesktop.matches && assistantOpen) setAssistantOpen(false);
+  });
+}
+
+async function checkAssistantAvailability() {
+  try {
+    const response = await fetch("/api/health", { cache: "no-store" });
+    if (!response.ok) throw new Error("Chat server health check failed.");
+    const health = await response.json();
+    if (typeof health.model === "string") assistantModel = health.model;
+    assistantHealthState = health.status === "ok"
+      ? !health.ollamaAvailable ? "ollamaUnavailable"
+        : health.modelInstalled ? "ready" : "modelMissing"
+      : "serverUnavailable";
+  } catch (error) {
+    console.error("RUTA chat server health check failed:", error);
+    assistantHealthState = "serverUnavailable";
+  }
+  renderAssistantLabels();
+}
+
+document.querySelector("#assistant-launcher").addEventListener("click", () => {
+  setAssistantOpen(!assistantOpen);
+});
+document.querySelector("#assistant-close").addEventListener("click", () => setAssistantOpen(false, true));
+document.querySelector("#assistant-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  sendAssistantMessage(document.querySelector("#assistant-input").value);
+});
+document.querySelector("#assistant-suggestions").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-chat-prompt]");
+  if (button) sendAssistantMessage(button.dataset.chatPrompt);
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && assistantOpen) setAssistantOpen(false, true);
+});
+
 document.querySelectorAll(".nav-link[data-view]").forEach((button) => {
   button.addEventListener("click", () => setView(button.dataset.view));
 });
@@ -767,6 +1005,7 @@ document.querySelector("#reset-progress").addEventListener("click", () => {
 });
 
 function initialize() {
+  initializeAssistant();
   document.querySelector("#menu-button").setAttribute("aria-expanded", String(desktopNavigation));
   document.querySelector("#menu-button").setAttribute("aria-label", desktopNavigation ? "Hide navigation" : "Open navigation");
   if (!bank.length) {

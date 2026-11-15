@@ -177,6 +177,34 @@
       </main>
     </div>
 
+    <aside class="assistant-widget" id="assistant-widget" aria-label="RUTA learning assistant">
+      <section class="assistant-panel" id="assistant-panel" aria-labelledby="assistant-title" hidden>
+        <header class="assistant-header">
+          <span class="assistant-avatar" aria-hidden="true">R</span>
+          <span class="assistant-heading"><strong id="assistant-title">RUTA learning assistant</strong><small id="assistant-status">Here to help you learn</small></span>
+          <button class="assistant-close" id="assistant-close" type="button" aria-label="Minimize chat">−</button>
+        </header>
+        <div class="assistant-messages" id="assistant-messages" role="log" aria-live="polite" aria-relevant="additions text"></div>
+        <div class="assistant-suggestions" id="assistant-suggestions">
+          <button type="button" data-chat-prompt-index="0">Where should I start?</button>
+          <button type="button" data-chat-prompt-index="1">What can I do here?</button>
+          <button type="button" data-chat-prompt-index="2">Recommend a lesson</button>
+        </div>
+        <form class="assistant-form" id="assistant-form">
+          <label class="sr-only" for="assistant-input">Ask RUTA a question</label>
+          <input id="assistant-input" name="message" type="text" maxlength="1200" autocomplete="off" placeholder="Ask about lessons or RUTA..." required />
+          <button class="assistant-send" id="assistant-send" type="submit" aria-label="Send message">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 4 16 8-16 8 3-8-3-8Zm3 8h13"/></svg>
+          </button>
+        </form>
+        <p class="assistant-disclaimer" id="assistant-disclaimer">Learning guidance only. Follow current official traffic guidance.</p>
+      </section>
+      <button class="assistant-launcher" id="assistant-launcher" type="button" aria-controls="assistant-panel" aria-expanded="false" aria-label="Open RUTA learning assistant">
+        <svg class="assistant-launch-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2 1-4.2A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></svg>
+        <svg class="assistant-close-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </aside>
+
     <dialog class="detail-dialog" id="detail-dialog" aria-labelledby="detail-title">
       <button class="dialog-close" id="dialog-close" aria-label="Close details">×</button>
       <div id="detail-content"></div>
