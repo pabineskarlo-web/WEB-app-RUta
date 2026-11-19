@@ -51,6 +51,7 @@ STATIC_FILES = {
     "/question-bank.js",
     "/service-worker.js",
     "/manifest.json",
+    "/road%20signs%20bg.png",
 }
 OLLAMA_URL = "http://127.0.0.1:11434"
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:1.5b").strip() or "qwen2.5:1.5b"

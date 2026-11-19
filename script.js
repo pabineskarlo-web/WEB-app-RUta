@@ -202,7 +202,7 @@ function applyTheme() {
   document.documentElement.dataset.theme = darkMode ? "dark" : "light";
   document.querySelector("#theme-switch").setAttribute("aria-pressed", String(darkMode));
   document.querySelector("#theme-value").textContent = t(darkMode ? "themeOn" : "themeOff");
-  document.querySelector('meta[name="theme-color"]').content = darkMode ? "#111923" : "#f6f7f9";
+  document.querySelector('meta[name="theme-color"]').content = darkMode ? "#111923" : "#f3f6fb";
 }
 
 function readProgress() {

@@ -1,4 +1,4 @@
-const CACHE_NAME = "ruta-road-guide-v13";
+const CACHE_NAME = "ruta-road-guide-v15";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -6,6 +6,7 @@ const APP_FILES = [
   "./script.js",
   "./question-bank.js",
   "./manifest.json",
+  "./road%20signs%20bg.png",
 ];
 
 self.addEventListener("install", (event) => {

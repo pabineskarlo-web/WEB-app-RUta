@@ -170,11 +170,14 @@ class ChatEndpointTests(unittest.TestCase):
 
     def test_static_server_only_exposes_app_assets(self):
         index_status, index_body = self.get_path("/")
+        image_status, image_body = self.get_path("/road%20signs%20bg.png")
         server_status, _ = self.get_path("/server.py")
         env_status, _ = self.get_path("/.env")
 
         self.assertEqual(index_status, 200)
         self.assertIn(b"RUTA learning assistant", index_body)
+        self.assertEqual(image_status, 200)
+        self.assertTrue(image_body.startswith(b"\x89PNG\r\n\x1a\n"))
         self.assertEqual(server_status, 404)
         self.assertEqual(env_status, 404)
 
