@@ -84,7 +84,7 @@ class ChatEndpointTests(unittest.TestCase):
         request_payload = json.loads(request.data)
         self.assertEqual(request_payload["model"], server.OLLAMA_MODEL)
         self.assertFalse(request_payload["stream"])
-        self.assertEqual(request_payload["options"]["num_predict"], 512)
+        self.assertEqual(request_payload["options"]["num_predict"], 1024)
         self.assertEqual(request_payload["messages"][0]["role"], "system")
         self.assertIn('"availableLessons"', request_payload["messages"][0]["content"])
         self.assertEqual(request_payload["messages"][1]["role"], "user")
@@ -118,6 +118,36 @@ class ChatEndpointTests(unittest.TestCase):
 
         self.assertEqual(status, 503)
         self.assertIn(f"ollama pull {server.OLLAMA_MODEL}", result["error"])
+
+    def test_chat_accepts_extended_history_and_long_assistant_replies(self):
+        messages = []
+        for index in range(10):
+            messages.extend([
+                {"role": "user", "text": f"Question {index + 1}"},
+                {"role": "model", "text": ("A detailed answer. " * 100) if index == 0 else f"Answer {index + 1}"},
+            ])
+        messages.append({"role": "user", "text": "Can you answer me in Tagalog?"})
+        payload = {"messages": messages, "context": {}}
+        upstream = self.mock_response({
+            "message": {"role": "assistant", "content": "Oo, sasagot ako sa Tagalog."},
+            "done": True,
+        })
+
+        with patch.object(server, "urlopen", return_value=upstream) as urlopen:
+            status, result = self.post_chat(payload)
+
+        self.assertEqual(status, 200)
+        self.assertEqual(result["reply"], "Oo, sasagot ako sa Tagalog.")
+        self.assertEqual(len(json.loads(urlopen.call_args.args[0].data)["messages"]), 22)
+
+    def test_chat_rejects_user_message_over_1200_characters(self):
+        payload = self.sample_payload()
+        payload["messages"][-1]["text"] = "x" * (server.MAX_MESSAGE_LENGTH + 1)
+
+        status, result = self.post_chat(payload)
+
+        self.assertEqual(status, 400)
+        self.assertIn("1,200 characters", result["error"])
 
     def test_health_endpoint_reports_installed_model(self):
         response = self.mock_response({
@@ -158,7 +188,7 @@ class ChatEndpointTests(unittest.TestCase):
         status, result = self.post_chat(payload)
 
         self.assertEqual(status, 400)
-        self.assertIn("1,200 characters", result["error"])
+        self.assertIn("Chat history is invalid", result["error"])
 
     def test_chat_enforces_per_client_rate_limit(self):
         with server.rate_limit_lock:
@@ -171,6 +201,15 @@ class ChatEndpointTests(unittest.TestCase):
     def test_static_server_only_exposes_app_assets(self):
         index_status, index_body = self.get_path("/")
         image_status, image_body = self.get_path("/road%20signs%20bg.png")
+        stop_sign_status, stop_sign_body = self.get_path(
+            "/pics%20for%20Ruta%20Web%20App/ic_stop_sign.png"
+        )
+        transparent_stop_sign_status, transparent_stop_sign_body = self.get_path(
+            "/pics%20for%20Ruta%20Web%20App/transparent/ic_stop_sign.png"
+        )
+        logo_status, logo_body = self.get_path(
+            "/pics%20for%20Ruta%20Web%20App/ruta_logo.png"
+        )
         server_status, _ = self.get_path("/server.py")
         env_status, _ = self.get_path("/.env")
 
@@ -178,6 +217,12 @@ class ChatEndpointTests(unittest.TestCase):
         self.assertIn(b"RUTA learning assistant", index_body)
         self.assertEqual(image_status, 200)
         self.assertTrue(image_body.startswith(b"\x89PNG\r\n\x1a\n"))
+        self.assertEqual(stop_sign_status, 200)
+        self.assertTrue(stop_sign_body.startswith(b"\x89PNG\r\n\x1a\n"))
+        self.assertEqual(transparent_stop_sign_status, 200)
+        self.assertTrue(transparent_stop_sign_body.startswith(b"\x89PNG\r\n\x1a\n"))
+        self.assertEqual(logo_status, 200)
+        self.assertTrue(logo_body.startswith(b"\x89PNG\r\n\x1a\n"))
         self.assertEqual(server_status, 404)
         self.assertEqual(env_status, 404)
 

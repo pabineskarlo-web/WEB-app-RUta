@@ -1,6 +1,13 @@
 const bank = window.RUTA_QUESTION_BANK || [];
 const storageKey = "ruta-learning-progress-v1";
 const themeStorageKey = "ruta-theme";
+const legacySessionGapMs = 10 * 60 * 1000;
+const examDoubleClickDelayMs = 500;
+const assistantHistoryLimit = 21;
+const assistantConversationLimit = 42;
+const sentenceSegmenter = typeof Intl.Segmenter === "function"
+  ? new Intl.Segmenter("en", { granularity: "sentence" })
+  : null;
 const categories = [...new Set(bank.map((item) => item.category))];
 const lessonItems = bank.filter((item) => item.category !== "Road signs");
 const signItems = bank.filter((item) => item.category === "Road signs");
@@ -18,6 +25,8 @@ const assistantTranslations = {
     },
     launcher: "Open RUTA learning assistant",
     minimize: "Minimize chat",
+    fullscreen: "Enter fullscreen chat",
+    exitFullscreen: "Exit fullscreen chat",
     inputLabel: "Ask RUTA a question",
     placeholder: "Ask about lessons or RUTA...",
     send: "Send message",
@@ -45,6 +54,8 @@ const assistantTranslations = {
     },
     launcher: "Buksan ang katulong sa pag-aaral ng RUTA",
     minimize: "Isara ang chat",
+    fullscreen: "I-fullscreen ang chat",
+    exitFullscreen: "Isara ang fullscreen",
     inputLabel: "Magtanong sa RUTA",
     placeholder: "Magtanong tungkol sa aralin o RUTA...",
     send: "Ipadala ang mensahe",
@@ -86,23 +97,30 @@ const translations = {
     explanation: "Explanation", learningNote: "ROAD-SAFETY NOTE", scenarioProgress: "Question", nextQuestion: "Next question",
     finishPractice: "Finish practice", practiceComplete: "Topic practice complete", practiceScore: "You answered correctly",
     restartPractice: "Practice this topic again", practiceQuestionLabel: "Question",
-    examKicker: "TAKE YOUR TIME, THEN TEST YOURSELF", examTitle: "Mock exam", examDescription: "A 60-question practice session to check your overall road-safety knowledge.",
-    readyCheck: "READY WHEN YOU ARE", examReadyTitle: "A little preparation builds confidence.",
-    examReadyDesc: "Questions are drawn from all five RUTA study topics and shuffled each time. Review your answers after submitting.",
-    questions: "questions", minutes: "minutes", topics: "topics", startExam: "Start mock exam", examNote: "Practice tool only — not an official LTO examination.",
+    examKicker: "TAKE YOUR TIME, THEN TEST YOURSELF", examTitle: "Mock exam", examDescription: "Choose an exam format and the number of questions you'd like to answer.",
+    readyCheck: "READY WHEN YOU ARE", examReadyTitle: "Choose your exam format.",
+    examReadyDesc: "Questions are drawn from all five RUTA study topics and shuffled each time. Double-click an answer or use Next to move on. Review your answers after submitting.",
+    questionCountLabel: "Number of questions", questions: "questions", mockModeKicker: "MOCK EXAM", blitzModeKicker: "FAST-PACED EXAM",
+    mockModeTitle: "Mock Exam", mockModeDescription: "A 60-minute overall timer gives you time to answer and review before submitting.",
+    blitzModeTitle: "Blitz", blitzModeDescription: "Beat the clock: 20 seconds when the question and every answer are one sentence; 40 seconds when any are longer. Unanswered questions count as wrong and advance automatically.",
+    mockTimerSummary: "60-minute overall timer", blitzTimerSummary: "20 or 40 seconds per question",
+    startExam: "Start Mock Exam", startBlitz: "Start Blitz", examNote: "Practice tool only — not an official LTO examination.",
     question: "Question", of: "of", previous: "Previous", next: "Next", submitExam: "Submit exam", unanswered: "unanswered", examTimeUp: "Time is up. Your exam has been submitted.",
+    examTimerLabel: "Exam time", questionTimerLabel: "Question time", blitzTimeout: "Time's up. Counted as wrong; moving to the next question.",
     examResultsTitle: "Practice complete", scoreLabel: "correct", reviewMistakes: "Review the questions you missed.", allCorrect: "Excellent work — you got every question right.",
     retryExam: "Try another exam", done: "Done", examReview: "ANSWER REVIEW", yourAnswer: "Your answer", correctAnswer: "Correct answer",
     progressKicker: "YOUR ROAD-SAFETY JOURNEY", progressTitle: "My progress", progressDescription: "A little learning today can make a difference on the road tomorrow.",
     resetProgress: "Reset progress", byTopic: "BY TOPIC", topicProgress: "Topic progress", recentActivity: "RECENT ACTIVITY", activityTitle: "Learning history",
-    cardsReviewed: "Cards reviewed", practiceSessions: "Practice answers", mockExams: "Mock exams", bestScore: "Best score",
+    cardsReviewed: "Cards reviewed", practiceSessions: "Scenario sessions", mockExams: "Exam sessions", bestScore: "Best score",
     noActivity: "Your learning activity will appear here.", clearConfirm: "Reset all saved RUTA progress on this device?",
     lesson: "lesson", sign: "sign", signs: "signs", lawsAndPenalties: "Laws and penalties", trafficRules: "Traffic rules",
     roadSigns: "Road signs", rightOfWay: "Right of way", defensiveDriving: "Defensive driving",
     itemLabel: "LEARNING CARD", imageUnavailable: "Sign illustration", english: "English", filipino: "Filipino",
     ltoNote: "PRACTICAL NOTE", markReviewed: "Mark as reviewed", alreadyReviewed: "Reviewed", close: "Close",
     regulatory: "Regulatory", warning: "Warning", informational: "Informational",
-    practiceSession: "Topic practice", examSession: "Mock exam", reviewedToast: "Saved to your reviewed cards.",
+    practiceSession: "Topic practice", examSession: "Mock exam", blitzSession: "Blitz", sessionScore: "Score", sessionPercent: "Percentage",
+    questionResults: "Question results", sessionCorrect: "Correct", sessionIncorrect: "Incorrect", inProgress: "In progress",
+    olderSessionDetails: "Individual answers aren't available for this older history entry.", reviewedToast: "Saved to your reviewed cards.",
     resetToast: "Your progress has been reset.", scoreToast: "Exam result saved to your progress.",
     bankError: "The study content could not be loaded. Check that the RUTA files are together in the same folder.",
     answerRequired: "Choose an answer before continuing.", submitConfirm: "Submit your exam now?", startOver: "Start a new exam",
@@ -130,23 +148,30 @@ const translations = {
     explanation: "Paliwanag", learningNote: "PAALALA SA KALIGTASAN", scenarioProgress: "Tanong", nextQuestion: "Susunod na tanong",
     finishPractice: "Tapusin ang pagsasanay", practiceComplete: "Tapos na ang pagsasanay sa paksa", practiceScore: "Mga tamang sagot mo",
     restartPractice: "Ulitin ang pagsasanay sa paksang ito", practiceQuestionLabel: "Tanong",
-    examKicker: "MAGHANDA AT SUBUKAN ANG SARILI", examTitle: "Pagsusulit sa pagsasanay", examDescription: "60 tanong upang masukat ang iyong pangkalahatang kaalaman sa kaligtasan sa kalsada.",
-    readyCheck: "KAPAG HANDA KA NA", examReadyTitle: "Ang paghahanda ay nagbibigay ng tiwala sa sarili.",
-    examReadyDesc: "Mula sa limang paksa ng RUTA ang mga tanong at iba-iba ang ayos sa bawat pagsubok. Maaari mong repasuhin ang mga sagot pagkatapos magsumite.",
-    questions: "tanong", minutes: "minuto", topics: "paksa", startExam: "Simulan ang pagsusulit", examNote: "Pagsasanay lamang — hindi ito opisyal na pagsusulit ng LTO.",
+    examKicker: "MAGHANDA AT SUBUKAN ANG SARILI", examTitle: "Pagsusulit sa pagsasanay", examDescription: "Piliin ang uri ng pagsusulit at bilang ng mga tanong na sasagutan.",
+    readyCheck: "KAPAG HANDA KA NA", examReadyTitle: "Piliin ang uri ng pagsusulit.",
+    examReadyDesc: "Mula sa limang paksa ng RUTA ang mga tanong at iba-iba ang ayos sa bawat pagsubok. I-double-click ang sagot o gamitin ang Susunod. Maaari mong repasuhin ang mga sagot pagkatapos magsumite.",
+    questionCountLabel: "Bilang ng mga tanong", questions: "tanong", mockModeKicker: "MOCK EXAM", blitzModeKicker: "MABILISANG PAGSUSULIT",
+    mockModeTitle: "Mock Exam", mockModeDescription: "May 60 minutong takdang oras upang sumagot at repasuhin ang mga sagot bago magsumite.",
+    blitzModeTitle: "Blitz", blitzModeDescription: "Sagutin sa oras: 20 segundo kung tig-iisang pangungusap ang tanong at bawat sagot; 40 segundo kung mas mahaba ang alinman. Ang mga tanong na walang sagot ay mabibilang na mali at awtomatikong lilipat sa susunod.",
+    mockTimerSummary: "60 minutong takdang oras", blitzTimerSummary: "20 o 40 segundo bawat tanong",
+    startExam: "Simulan ang Mock Exam", startBlitz: "Simulan ang Blitz", examNote: "Pagsasanay lamang — hindi ito opisyal na pagsusulit ng LTO.",
     question: "Tanong", of: "sa", previous: "Nakaraan", next: "Susunod", submitExam: "Ipasa ang pagsusulit", unanswered: "walang sagot", examTimeUp: "Ubos na ang oras. Naipasa na ang iyong pagsusulit.",
+    examTimerLabel: "Oras ng pagsusulit", questionTimerLabel: "Oras sa tanong", blitzTimeout: "Naubos ang oras. Mali ang bilang; lilipat sa susunod na tanong.",
     examResultsTitle: "Tapos na ang pagsasanay", scoreLabel: "tama", reviewMistakes: "Repasuhin ang mga tanong na hindi nasagot nang tama.", allCorrect: "Napakahusay — lahat ng sagot mo ay tama.",
     retryExam: "Subukan muli", done: "Tapos na", examReview: "PAGSUSURI NG SAGOT", yourAnswer: "Sagot mo", correctAnswer: "Tamang sagot",
     progressKicker: "PAG-UNLAD SA KALIGTASAN SA KALSADA", progressTitle: "Aking progreso", progressDescription: "Ang kaalaman ngayon ay makatutulong sa mas ligtas na biyahe bukas.",
     resetProgress: "I-reset ang progreso", byTopic: "AYON SA PAKSA", topicProgress: "Progreso sa paksa", recentActivity: "KAMAKAILANG GAWAIN", activityTitle: "Kasaysayan ng pag-aaral",
-    cardsReviewed: "Mga araling nirepaso", practiceSessions: "Mga sagot sa pagsasanay", mockExams: "Mga pagsusulit", bestScore: "Pinakamataas na iskor",
+    cardsReviewed: "Mga araling nirepaso", practiceSessions: "Mga sesyon ng sitwasyon", mockExams: "Mga sesyon ng pagsusulit", bestScore: "Pinakamataas na iskor",
     noActivity: "Lalabas dito ang mga aktibidad mo sa pag-aaral.", clearConfirm: "I-reset ang lahat ng progreso sa RUTA sa device na ito?",
     lesson: "aralin", sign: "senyas", signs: "senyas", lawsAndPenalties: "Mga batas at multa", trafficRules: "Mga tuntunin sa trapiko",
     roadSigns: "Mga senyas sa kalsada", rightOfWay: "Karapatang mauna", defensiveDriving: "Ligtas na pagmamaneho",
     itemLabel: "KARD NG KAALAMAN", imageUnavailable: "Guhit ng senyas", english: "Ingles", filipino: "Filipino",
     ltoNote: "PRAKTIKAL NA PAALALA", markReviewed: "Markahang nirepaso", alreadyReviewed: "Nirepaso na", close: "Isara",
     regulatory: "Nag-uutos", warning: "Babala", informational: "Pangkaalaman",
-    practiceSession: "Pagsasanay ayon sa paksa", examSession: "Pagsusulit sa pagsasanay", reviewedToast: "Nai-save na sa mga nirepaso mong aralin.",
+    practiceSession: "Pagsasanay ayon sa paksa", examSession: "Mock Exam", blitzSession: "Blitz", sessionScore: "Iskor", sessionPercent: "Porsiyento",
+    questionResults: "Mga resulta ng tanong", sessionCorrect: "Tama", sessionIncorrect: "Mali", inProgress: "Isinasagawa",
+    olderSessionDetails: "Hindi available ang mga indibidwal na sagot para sa mas lumang tala ng kasaysayan.", reviewedToast: "Nai-save na sa mga nirepaso mong aralin.",
     resetToast: "Na-reset na ang progreso mo.", scoreToast: "Nai-save na ang resulta sa progreso mo.",
     bankError: "Hindi mabuksan ang nilalaman ng pag-aaral. Tiyaking magkakasama sa iisang folder ang mga RUTA file.",
     answerRequired: "Pumili muna ng sagot bago magpatuloy.", submitConfirm: "Ipasa na ba ang pagsusulit?", startOver: "Magsimula ng bagong pagsusulit",
@@ -181,10 +206,12 @@ let toastTimer;
 let practiceState = null;
 let practiceCategory = "all";
 let examState = null;
+let examQuestionCount = 60;
 let desktopNavigation = window.matchMedia("(min-width: 761px)").matches;
 const assistantDesktop = window.matchMedia("(min-width: 1440px)");
 let assistantConversation = [];
 let assistantOpen = false;
+let assistantFullscreen = false;
 let assistantBusy = false;
 let assistantHealthState = "checking";
 let assistantModel = "qwen2.5:1.5b";
@@ -205,6 +232,63 @@ function applyTheme() {
   document.querySelector('meta[name="theme-color"]').content = darkMode ? "#111923" : "#f3f6fb";
 }
 
+// Earlier versions stored each practice answer separately without a session ID.
+function normalizeHistorySessions(sessions) {
+  const ordered = sessions
+    .map((session, index) => ({ session, index }))
+    .filter(({ session }) => session && typeof session === "object")
+    .sort((left, right) => Number(left.session.date) - Number(right.session.date) || left.index - right.index);
+  const normalized = [];
+  let legacyPractice = null;
+  const saveLegacyPractice = () => {
+    if (!legacyPractice) return;
+    const categories = [...legacyPractice.categories];
+    normalized.push({
+      id: `legacy-practice-${legacyPractice.startedAt}`,
+      type: "practice",
+      score: legacyPractice.score,
+      total: legacyPractice.total,
+      category: categories.length === 1 ? categories[0] : "All topics",
+      date: legacyPractice.date,
+      completed: true,
+      legacy: true,
+    });
+    legacyPractice = null;
+  };
+
+  ordered.forEach(({ session }) => {
+    const date = Number(session && session.date);
+    const isLegacyAnswer = session
+      && session.type === "practice"
+      && !session.id
+      && !Array.isArray(session.questions)
+      && Number(session.total) === 1
+      && Number.isFinite(date);
+    if (!isLegacyAnswer) {
+      saveLegacyPractice();
+      normalized.push(session);
+      return;
+    }
+
+    if (!legacyPractice || date - legacyPractice.date > legacySessionGapMs) {
+      saveLegacyPractice();
+      legacyPractice = {
+        startedAt: date,
+        date,
+        score: 0,
+        total: 0,
+        categories: new Set(),
+      };
+    }
+    legacyPractice.date = date;
+    legacyPractice.score += Number(session.score) || 0;
+    legacyPractice.total += Number(session.total) || 0;
+    if (session.category) legacyPractice.categories.add(session.category);
+  });
+  saveLegacyPractice();
+  return normalized;
+}
+
 function readProgress() {
   let saved;
   try {
@@ -217,7 +301,7 @@ function readProgress() {
   if (!saved || typeof saved !== "object") return { reviewed: [], sessions: [] };
   return {
     reviewed: Array.isArray(saved.reviewed) ? saved.reviewed : [],
-    sessions: Array.isArray(saved.sessions) ? saved.sessions : [],
+    sessions: normalizeHistorySessions(Array.isArray(saved.sessions) ? saved.sessions : []),
   };
 }
 
@@ -321,15 +405,36 @@ function categoryName(category) {
   return t(translationsByCategory[category]);
 }
 
+function isNavigationOpen() {
+  return desktopNavigation
+    ? !document.querySelector(".app-shell").classList.contains("sidebar-collapsed")
+    : document.querySelector("#sidebar").classList.contains("is-open");
+}
+
+function setNavigationOpen(open) {
+  const appShell = document.querySelector(".app-shell");
+  const sidebar = document.querySelector("#sidebar");
+  const mobileOpen = !desktopNavigation && open;
+  appShell.classList.toggle("sidebar-collapsed", desktopNavigation && !open);
+  appShell.classList.toggle("navigation-open", mobileOpen);
+  sidebar.classList.toggle("is-open", mobileOpen);
+  document.querySelector("#sidebar-scrim").classList.toggle("is-visible", mobileOpen);
+  const label = desktopNavigation
+    ? open ? "Hide navigation" : "Show navigation"
+    : open ? "Close navigation" : "Open navigation";
+  document.querySelectorAll("[data-navigation-toggle]").forEach((button) => {
+    button.setAttribute("aria-expanded", String(open));
+    button.setAttribute("aria-label", label);
+  });
+}
+
 function setView(view) {
   if (!document.querySelector(`#view-${view}`)) return;
   currentView = view;
   document.querySelectorAll(".view").forEach((section) => section.classList.toggle("is-visible", section.id === `view-${view}`));
   document.querySelectorAll(".nav-link[data-view]").forEach((button) => button.classList.toggle("is-active", button.dataset.view === view));
   document.querySelector("#breadcrumb-current").textContent = viewLabels[view][language];
-  document.querySelector("#sidebar").classList.remove("is-open");
-  document.querySelector("#sidebar-scrim").classList.remove("is-visible");
-  document.querySelector("#menu-button").setAttribute("aria-expanded", "false");
+  if (!desktopNavigation) setNavigationOpen(false);
   if (view === "progress") renderProgress();
   if (view === "practice") renderPractice();
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -430,18 +535,32 @@ function signGlyph(item) {
   return "i";
 }
 
+const SIGN_ILLUSTRATIONS = {
+  "road-signs-11": '<span class="sign-illustration sign-illustration--road-surface sign-illustration--double-yellow"><span></span><span></span></span>',
+  "road-signs-12": '<span class="sign-illustration sign-illustration--road-surface sign-illustration--solid-white"><span></span></span>',
+  "road-signs-13": '<span class="sign-illustration sign-illustration--road-surface sign-illustration--broken-white"><span></span></span>',
+  "road-signs-15": '<span class="sign-illustration sign-illustration--road-surface sign-illustration--zebra"><span></span><span></span><span></span><span></span><span></span></span>',
+  "road-signs-17": '<span class="sign-illustration sign-illustration--flashing-yellow"><span></span></span>',
+};
+
 function renderSigns() {
   const search = document.querySelector("#sign-search").value.trim().toLocaleLowerCase();
   const visible = signItems.filter((item) => {
     const categoryMatches = currentSignCategory === "all" || signCategory(item) === currentSignCategory;
-    const searchable = `${item.title} ${item.english} ${item.filipino}`.toLocaleLowerCase();
+    const searchable = item.title.toLocaleLowerCase();
     return categoryMatches && (!search || searchable.includes(search));
   });
   document.querySelector("#sign-grid").innerHTML = visible.map((item) => {
     const type = signType(item);
     const signGroup = signCategory(item);
+    const illustration = SIGN_ILLUSTRATIONS[item.id];
+    const signArt = illustration
+      ? illustration
+      : item.image
+        ? `<img class="sign-image" src="pics%20for%20Ruta%20Web%20App/transparent/${escapeHTML(encodeURIComponent(item.image))}" alt="" />`
+        : `<span class="sign-shape">${escapeHTML(signGlyph(item))}</span>`;
     return `<button class="sign-card" data-item-id="${escapeHTML(item.id)}" data-sign-type="${type}">
-      <span class="sign-art" aria-hidden="true"><span class="sign-shape">${escapeHTML(signGlyph(item))}</span></span>
+      <span class="sign-art" aria-hidden="true">${signArt}</span>
       <strong>${escapeHTML(item.title)}</strong>
       <span>${escapeHTML(preview(item))}</span>
       <span class="sign-category-label">${escapeHTML(t(signGroup.toLocaleLowerCase()))}</span>
@@ -454,8 +573,10 @@ function renderSigns() {
 function openDetail(item) {
   currentDetail = item;
   detailLanguage = language;
-  renderDetail();
   const dialog = document.querySelector("#detail-dialog");
+  dialog.classList.toggle("is-lesson-detail", item.category !== "Road signs");
+  dialog.classList.remove("is-session-summary");
+  renderDetail();
   if (!dialog.open) dialog.showModal();
 }
 
@@ -490,13 +611,88 @@ function renderDetail() {
 }
 
 function closeDetail() {
-  document.querySelector("#detail-dialog").close();
+  const dialog = document.querySelector("#detail-dialog");
+  dialog.classList.remove("is-lesson-detail", "is-session-summary");
+  dialog.close();
   currentDetail = null;
+}
+
+function openSessionSummary(session) {
+  currentDetail = null;
+  const isExam = session.type === "exam";
+  const typeLabel = isExam
+    ? session.mode === "blitz" ? t("blitzSession") : t("examSession")
+    : t("practiceTitle");
+  const score = Number.isFinite(Number(session.score)) ? Number(session.score) : 0;
+  const total = Number.isFinite(Number(session.total)) ? Number(session.total) : 0;
+  const percentage = total > 0 ? Math.round((score / total) * 100) : 0;
+  const category = session.category === "All topics"
+    ? t("allTopics")
+    : categoryName(session.category) || session.category || t("allTopics");
+  const timestamp = Number(session.date);
+  const date = Number.isFinite(timestamp)
+    ? new Intl.DateTimeFormat(language === "en" ? "en" : "fil", { dateStyle: "medium", timeStyle: "short" }).format(new Date(timestamp))
+    : "";
+  const questions = Array.isArray(session.questions) ? session.questions : [];
+  const questionResults = questions.length
+    ? `<ol class="session-question-list">${questions.map((question, index) => {
+      const correct = question && question.correct === true;
+      const title = question && typeof question.title === "string" ? question.title : `${t("question")} ${index + 1}`;
+      return `<li class="session-question-row ${correct ? "is-correct" : "is-incorrect"}">
+        <span aria-hidden="true">${correct ? "✓" : "!"}</span>
+        <strong>${escapeHTML(title)}</strong>
+        <small>${escapeHTML(t(correct ? "sessionCorrect" : "sessionIncorrect"))}</small>
+      </li>`;
+    }).join("")}</ol>`
+    : `<p class="session-details-unavailable">${escapeHTML(t("olderSessionDetails"))}</p>`;
+  const dialog = document.querySelector("#detail-dialog");
+  dialog.classList.remove("is-lesson-detail");
+  dialog.classList.add("is-session-summary");
+  document.querySelector("#detail-content").innerHTML = `
+    <div class="detail-heading"><span class="lesson-meta">${escapeHTML(typeLabel)}${session.completed === false ? ` · ${escapeHTML(t("inProgress"))}` : ""}</span><h2 id="detail-title">${escapeHTML(category)}</h2></div>
+    <p class="session-summary-date">${escapeHTML(date)}</p>
+    <div class="session-score-summary">
+      <div><span>${escapeHTML(t("sessionScore"))}</span><strong>${score} / ${total}</strong></div>
+      <div><span>${escapeHTML(t("sessionPercent"))}</span><strong>${percentage}%</strong></div>
+    </div>
+    <h3 class="session-question-heading">${escapeHTML(t("questionResults"))}</h3>
+    ${questionResults}
+    <div class="detail-actions"><button class="button button-outline" id="detail-done">${escapeHTML(t("close"))}</button></div>`;
+  document.querySelector("#detail-done").addEventListener("click", closeDetail);
+  if (!dialog.open) dialog.showModal();
 }
 
 function createPracticeState(category = practiceCategory) {
   const questions = createQuizQuestions(bank.filter((item) => category === "all" || item.category === category));
-  return { category, questions, index: 0, score: 0, finished: false };
+  return {
+    category,
+    questions,
+    index: 0,
+    score: 0,
+    finished: false,
+    sessionId: `practice-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+  };
+}
+
+function savePracticeSession() {
+  const answered = practiceState.questions.filter((question) => question.selected !== null);
+  const session = {
+    id: practiceState.sessionId,
+    type: "practice",
+    score: practiceState.score,
+    total: answered.length,
+    category: practiceState.category === "all" ? "All topics" : practiceState.category,
+    date: Date.now(),
+    completed: answered.length === practiceState.questions.length,
+    questions: answered.map((question) => ({
+      title: question.item.title,
+      correct: question.selected === question.correctIndex,
+    })),
+  };
+  const existingIndex = progress.sessions.findIndex((entry) => entry.id === session.id);
+  if (existingIndex < 0) progress.sessions.push(session);
+  else progress.sessions[existingIndex] = session;
+  saveProgress();
 }
 
 function renderPractice() {
@@ -542,14 +738,7 @@ function renderPractice() {
       if (question.selected !== null) return;
       question.selected = Number(button.dataset.answerIndex);
       if (question.selected === question.correctIndex) practiceState.score += 1;
-      progress.sessions.push({
-        type: "practice",
-        score: question.selected === question.correctIndex ? 1 : 0,
-        total: 1,
-        category: question.item.category,
-        date: Date.now(),
-      });
-      saveProgress();
+      savePracticeSession();
       renderPractice();
     });
   });
@@ -560,28 +749,36 @@ function renderPractice() {
   });
 }
 
-function startExam() {
+function startExam(mode = "mock", questionCount = examQuestionCount) {
+  const questions = createQuizQuestions(bank, questionCount);
   examState = {
-    questions: createQuizQuestions(bank, 60),
+    mode,
+    questions,
     index: 0,
-    secondsRemaining: 60 * 60,
+    secondsRemaining: mode === "mock" ? 60 * 60 : null,
+    questionSecondsRemaining: null,
+    questionDeadline: null,
     finished: false,
     timer: null,
+    lastOptionClick: null,
   };
+  if (mode === "blitz") startBlitzQuestionTimer(questions[0]);
   document.querySelector("#exam-intro").hidden = true;
   document.querySelector("#exam-results").hidden = true;
   document.querySelector("#exam-session").hidden = false;
   renderExamQuestion();
-  examState.timer = window.setInterval(() => {
-    if (!examState || examState.finished) return;
-    examState.secondsRemaining -= 1;
-    const timer = document.querySelector("#exam-timer");
-    if (timer) {
-      timer.textContent = formatTime(examState.secondsRemaining);
-      timer.classList.toggle("is-low", examState.secondsRemaining <= 300);
-    }
-    if (examState.secondsRemaining <= 0) finishExam(true);
-  }, 1000);
+  examState.timer = window.setInterval(updateExamTimer, mode === "blitz" ? 250 : 1000);
+}
+
+function renderExamQuestionCount() {
+  document.querySelectorAll("[data-exam-count]").forEach((button) => {
+    const selected = Number(button.dataset.examCount) === examQuestionCount;
+    button.setAttribute("aria-pressed", String(selected));
+    button.classList.toggle("is-selected", selected);
+  });
+  document.querySelectorAll(".exam-count-value").forEach((element) => {
+    element.textContent = String(examQuestionCount);
+  });
 }
 
 function formatTime(seconds) {
@@ -590,45 +787,135 @@ function formatTime(seconds) {
   return `${minutes}:${remaining}`;
 }
 
+function countQuestionSentences(text) {
+  const normalized = text.trim();
+  if (!normalized) return 0;
+  if (sentenceSegmenter) {
+    return Array.from(sentenceSegmenter.segment(normalized))
+      .filter((sentence) => sentence.segment.trim()).length;
+  }
+  const endings = normalized.match(/[.!?](?=\s|$)/g);
+  return endings ? endings.length : 1;
+}
+
+function blitzQuestionDuration(question) {
+  const text = [
+    questionPrompt(question.item),
+    ...question.options.map((option) => textFor(option, "english")),
+  ];
+  return text.every((value) => countQuestionSentences(value) === 1) ? 20 : 40;
+}
+
+function startBlitzQuestionTimer(question) {
+  const duration = blitzQuestionDuration(question);
+  examState.questionSecondsRemaining = duration;
+  examState.questionDeadline = Date.now() + duration * 1000;
+}
+
+function updateExamTimer() {
+  if (!examState || examState.finished) return;
+  const timer = document.querySelector("#exam-timer");
+  if (examState.mode === "blitz") {
+    const remaining = Math.max(0, Math.ceil((examState.questionDeadline - Date.now()) / 1000));
+    examState.questionSecondsRemaining = remaining;
+    if (timer) {
+      timer.textContent = formatTime(remaining);
+      timer.classList.toggle("is-low", remaining <= 5);
+    }
+    if (remaining === 0) handleBlitzTimeout();
+    return;
+  }
+  examState.secondsRemaining -= 1;
+  if (timer) {
+    timer.textContent = formatTime(examState.secondsRemaining);
+    timer.classList.toggle("is-low", examState.secondsRemaining <= 300);
+  }
+  if (examState.secondsRemaining <= 0) finishExam(true);
+}
+
+function handleBlitzTimeout() {
+  if (!examState || examState.finished || examState.mode !== "blitz") return;
+  const question = examState.questions[examState.index];
+  const unanswered = question.selected === null;
+  const isLastQuestion = examState.index === examState.questions.length - 1;
+  examState.lastOptionClick = null;
+  if (unanswered && !isLastQuestion) showToast(t("blitzTimeout"));
+  if (isLastQuestion) {
+    finishExam(false);
+    return;
+  }
+  examState.index += 1;
+  startBlitzQuestionTimer(examState.questions[examState.index]);
+  renderExamQuestion();
+}
+
 function renderExamQuestion() {
   if (!examState || examState.finished) return;
-  const { questions, index, secondsRemaining } = examState;
+  const { questions, index, mode } = examState;
   const question = questions[index];
   const answered = questions.filter((item) => item.selected !== null).length;
+  const timerLabel = t(mode === "blitz" ? "questionTimerLabel" : "examTimerLabel");
+  const timerSeconds = mode === "blitz" ? examState.questionSecondsRemaining : examState.secondsRemaining;
+  const timerIsLow = mode === "blitz" ? timerSeconds <= 5 : timerSeconds <= 300;
   document.querySelector("#exam-session").innerHTML = `
-    <div class="exam-topline"><span class="exam-progress-label">${escapeHTML(t("question"))} <strong>${index + 1}</strong> ${escapeHTML(t("of"))} ${questions.length} · ${answered} ${language === "en" ? "answered" : "nasagot"}</span><div class="exam-session-actions"><span class="exam-timer ${secondsRemaining <= 300 ? "is-low" : ""}" id="exam-timer">${formatTime(secondsRemaining)}</span><button class="exam-stop-button" id="exam-stop" type="button">${escapeHTML(t("stopExam"))}</button></div></div>
+    <div class="exam-topline"><span class="exam-progress-label">${escapeHTML(t("question"))} <strong>${index + 1}</strong> ${escapeHTML(t("of"))} ${questions.length} · ${answered} ${language === "en" ? "answered" : "nasagot"}</span><div class="exam-session-actions">${mode === "blitz" ? `<span class="exam-mode-badge">${escapeHTML(t("blitzSession"))}</span>` : ""}<span class="exam-clock"><span class="exam-timer-label">${escapeHTML(timerLabel)}</span><span class="exam-timer ${timerIsLow ? "is-low" : ""}" id="exam-timer" aria-label="${escapeHTML(timerLabel)}">${formatTime(timerSeconds)}</span></span><button class="exam-stop-button" id="exam-stop" type="button">${escapeHTML(t("stopExam"))}</button></div></div>
     <div class="exam-progress-track"><i style="width:${((index + 1) / questions.length) * 100}%"></i></div>
     <p class="exam-question">${escapeHTML(questionPrompt(question.item))}</p>
     <div class="exam-choice-list">${question.options.map((option, optionIndex) => {
       const selected = question.selected === optionIndex;
       return `<button class="exam-choice ${selected ? "is-selected" : ""}" data-exam-option="${optionIndex}" aria-pressed="${selected}"><span class="answer-letter">${String.fromCharCode(65 + optionIndex)}</span><span>${escapeHTML(textFor(option, "english"))}</span><span class="exam-choice-indicator" aria-hidden="true">${selected ? "✓" : ""}</span></button>`;
     }).join("")}</div>
-    <div class="exam-bottom"><span>${60 - answered} ${escapeHTML(t("unanswered"))}</span><div class="exam-bottom-actions">
-      <button class="button button-outline" id="exam-previous" ${index === 0 ? "disabled" : ""}>← ${escapeHTML(t("previous"))}</button>
+    <div class="exam-bottom"><span>${questions.length - answered} ${escapeHTML(t("unanswered"))}</span><div class="exam-bottom-actions">
+      ${mode === "mock" ? `<button class="button button-outline" id="exam-previous" ${index === 0 ? "disabled" : ""}>← ${escapeHTML(t("previous"))}</button>` : ""}
       ${index < questions.length - 1
         ? `<button class="button button-primary" id="exam-next">${escapeHTML(t("next"))} →</button>`
         : `<button class="button button-primary" id="exam-submit">${escapeHTML(t("submitExam"))}</button>`}
     </div></div>`;
   document.querySelectorAll("[data-exam-option]").forEach((button) => {
     button.addEventListener("click", () => {
-      question.selected = Number(button.dataset.examOption);
+      if (!examState || examState.finished) return;
+      if (examState.mode === "blitz" && Date.now() >= examState.questionDeadline) {
+        handleBlitzTimeout();
+        return;
+      }
+      const optionIndex = Number(button.dataset.examOption);
+      const now = Date.now();
+      const previousClick = examState.lastOptionClick;
+      const elapsed = previousClick ? now - previousClick.time : null;
+      const isDoubleClick = previousClick
+        && previousClick.optionIndex === optionIndex
+        && elapsed >= 0
+        && elapsed <= examDoubleClickDelayMs;
+      question.selected = optionIndex;
+      if (isDoubleClick) {
+        advanceExamQuestion();
+        return;
+      }
+      examState.lastOptionClick = { optionIndex, time: now };
       renderExamQuestion();
     });
   });
-  document.querySelector("#exam-previous").addEventListener("click", () => {
+  const previousButton = document.querySelector("#exam-previous");
+  if (previousButton) previousButton.addEventListener("click", () => {
+    examState.lastOptionClick = null;
     if (examState.index > 0) examState.index -= 1;
     renderExamQuestion();
   });
   document.querySelector("#exam-stop").addEventListener("click", stopExam);
   const nextButton = document.querySelector("#exam-next");
-  if (nextButton) nextButton.addEventListener("click", () => {
-    if (examState.index < questions.length - 1) examState.index += 1;
-    renderExamQuestion();
-  });
+  if (nextButton) nextButton.addEventListener("click", advanceExamQuestion);
   const submitButton = document.querySelector("#exam-submit");
   if (submitButton) submitButton.addEventListener("click", () => {
     if (window.confirm(t("submitConfirm"))) finishExam(false);
   });
+}
+
+function advanceExamQuestion() {
+  if (!examState || examState.finished || examState.index >= examState.questions.length - 1) return;
+  examState.lastOptionClick = null;
+  examState.index += 1;
+  if (examState.mode === "blitz") startBlitzQuestionTimer(examState.questions[examState.index]);
+  renderExamQuestion();
 }
 
 function stopExam() {
@@ -646,10 +933,16 @@ function finishExam(timeUp) {
   const correctAnswers = examState.questions.filter((question) => question.selected === question.correctIndex).length;
   progress.sessions.push({
     type: "exam",
+    mode: examState.mode,
     score: correctAnswers,
     total: examState.questions.length,
     category: "All topics",
     date: Date.now(),
+    completed: true,
+    questions: examState.questions.map((question) => ({
+      title: question.item.title,
+      correct: question.selected === question.correctIndex,
+    })),
   });
   saveProgress();
   renderExamResults(correctAnswers, timeUp);
@@ -658,14 +951,15 @@ function finishExam(timeUp) {
 function renderExamResults(score, timeUp) {
   const percentage = Math.round((score / examState.questions.length) * 100);
   const missed = examState.questions.filter((question) => question.selected !== question.correctIndex);
+  const examModeLabel = examState.mode === "blitz" ? t("blitzSession") : t("examSession");
   document.querySelector("#exam-session").hidden = true;
   document.querySelector("#exam-results").hidden = false;
   document.querySelector("#exam-results").innerHTML = `
-    <div class="result-heading"><span class="section-kicker">${escapeHTML(t("examResultsTitle").toLocaleUpperCase())}</span><h2>${timeUp ? escapeHTML(t("examTimeUp")) : percentage >= 80 ? escapeHTML(language === "en" ? "Strong road-safety knowledge." : "Mahusay ang kaalaman mo sa kaligtasan.") : escapeHTML(language === "en" ? "Keep building your road knowledge." : "Ipagpatuloy ang pag-aaral sa kaligtasan sa kalsada.")}</h2><p>${score} / ${examState.questions.length} ${escapeHTML(t("scoreLabel"))} · ${percentage}%</p><div class="result-score">${percentage}%<span>${score} / 60</span></div><p>${missed.length === 0 ? escapeHTML(t("allCorrect")) : escapeHTML(t("reviewMistakes"))}</p></div>
+    <div class="result-heading"><span class="exam-mode-badge">${escapeHTML(examModeLabel)}</span><span class="section-kicker">${escapeHTML(t("examResultsTitle").toLocaleUpperCase())}</span><h2>${timeUp ? escapeHTML(t("examTimeUp")) : percentage >= 80 ? escapeHTML(language === "en" ? "Strong road-safety knowledge." : "Mahusay ang kaalaman mo sa kaligtasan.") : escapeHTML(language === "en" ? "Keep building your road knowledge." : "Ipagpatuloy ang pag-aaral sa kaligtasan sa kalsada.")}</h2><p>${score} / ${examState.questions.length} ${escapeHTML(t("scoreLabel"))} · ${percentage}%</p><div class="result-score">${percentage}%<span>${score} / ${examState.questions.length}</span></div><p>${missed.length === 0 ? escapeHTML(t("allCorrect")) : escapeHTML(t("reviewMistakes"))}</p></div>
     ${missed.length ? `<div class="section-kicker">${escapeHTML(t("examReview"))}</div><div class="result-review">${missed.map((question) => `<article class="result-answer is-wrong"><strong>${escapeHTML(question.item.title)}</strong><span>${escapeHTML(t("yourAnswer"))}: ${escapeHTML(question.selected === null ? "—" : textFor(question.options[question.selected], "english"))}</span><span>${escapeHTML(t("correctAnswer"))}: ${escapeHTML(textFor(question.item, "english"))}</span></article>`).join("")}</div>` : ""}
     <div class="result-actions"><button class="button button-outline" id="exam-done">${escapeHTML(t("done"))}</button><button class="button button-primary" id="exam-retry">${escapeHTML(t("retryExam"))}</button></div>`;
   document.querySelector("#exam-done").addEventListener("click", resetExamView);
-  document.querySelector("#exam-retry").addEventListener("click", startExam);
+  document.querySelector("#exam-retry").addEventListener("click", () => startExam(examState.mode, examState.questions.length));
   showToast(t("scoreToast"));
 }
 
@@ -706,13 +1000,31 @@ function renderProgress() {
     const percent = items.length ? Math.round((reviewed / items.length) * 100) : 0;
     return `<div class="topic-progress-row"><strong>${escapeHTML(categoryName(category))}</strong><span>${reviewed}/${items.length}</span><span class="progress-track"><i style="width:${percent}%"></i></span></div>`;
   }).join("");
-  const recent = [...progress.sessions].sort((a, b) => b.date - a.date).slice(0, 7);
+  const recent = progress.sessions
+    .map((session, index) => ({ session, index }))
+    .sort((left, right) => Number(right.session.date) - Number(left.session.date))
+    .slice(0, 7);
   document.querySelector("#activity-list").innerHTML = recent.length
-    ? recent.map((session) => {
-      const title = session.type === "exam" ? t("examSession") : t("practiceSession");
-      const date = new Intl.DateTimeFormat(language === "en" ? "en" : "fil", { month: "short", day: "numeric" }).format(new Date(session.date));
-      const score = Math.round((session.score / session.total) * 100);
-      return `<div class="activity-row"><span class="activity-dot">${session.type === "exam" ? "◷" : "✓"}</span><span><strong>${escapeHTML(title)}</strong><small>${escapeHTML(date)} · ${escapeHTML(categoryName(session.category) || session.category)}</small></span><span class="activity-score">${score}%</span></div>`;
+    ? recent.map(({ session, index }) => {
+      const isExam = session.type === "exam";
+      const title = isExam
+        ? session.mode === "blitz" ? t("blitzSession") : t("examSession")
+        : t("practiceTitle");
+      const date = new Intl.DateTimeFormat(language === "en" ? "en" : "fil", {
+        month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
+      }).format(new Date(session.date));
+      const score = Number.isFinite(Number(session.score)) ? Number(session.score) : 0;
+      const total = Number.isFinite(Number(session.total)) ? Number(session.total) : 0;
+      const percentage = total > 0 ? Math.round((score / total) * 100) : 0;
+      const category = session.category === "All topics"
+        ? t("allTopics")
+        : categoryName(session.category) || session.category || t("allTopics");
+      const status = session.completed === false ? ` · ${t("inProgress")}` : "";
+      return `<button class="activity-row" type="button" data-session-index="${index}" aria-haspopup="dialog" aria-label="${escapeHTML(`${title}: ${score}/${total}, ${percentage}%`)}">
+        <span class="activity-dot ${isExam ? "is-exam" : "is-practice"}" aria-hidden="true">${isExam ? "◷" : "✓"}</span>
+        <span class="activity-copy"><strong>${escapeHTML(category)}</strong><small>${escapeHTML(date)}</small><span class="activity-type ${isExam ? "is-exam" : "is-practice"}">${escapeHTML(title)}${escapeHTML(status)}</span></span>
+        <span class="activity-score"><strong>${score}/${total}</strong><small>${percentage}%</small></span>
+      </button>`;
     }).join("")
     : `<p class="activity-empty">${escapeHTML(t("noActivity"))}</p>`;
 }
@@ -733,6 +1045,13 @@ function renderAssistantLabels() {
   document.querySelector('label[for="assistant-input"]').textContent = copy.inputLabel;
   document.querySelector("#assistant-send").setAttribute("aria-label", copy.send);
   document.querySelector("#assistant-close").setAttribute("aria-label", copy.minimize);
+  const fullscreenLabel = assistantFullscreen ? copy.exitFullscreen : copy.fullscreen;
+  const fullscreenButton = document.querySelector("#assistant-fullscreen");
+  if (fullscreenButton) {
+    fullscreenButton.setAttribute("aria-label", fullscreenLabel);
+    fullscreenButton.setAttribute("title", fullscreenLabel);
+    fullscreenButton.setAttribute("aria-pressed", String(assistantFullscreen));
+  }
   document.querySelector("#assistant-disclaimer").textContent = copy.disclaimer;
   document.querySelector("#assistant-launcher").setAttribute("aria-label", assistantOpen ? copy.minimize : copy.launcher);
   document.querySelectorAll("[data-chat-prompt-index]").forEach((button) => {
@@ -757,11 +1076,11 @@ function addAssistantMessage(role, text, isWelcome = false) {
 }
 
 function setAssistantOpen(open, returnFocus = false, focusInput = true) {
+  if (!open) setAssistantFullscreen(false);
   assistantOpen = open;
   document.querySelector("#assistant-panel").hidden = !open;
   document.querySelector("#assistant-launcher").setAttribute("aria-expanded", String(open));
   document.querySelector("#assistant-launcher").setAttribute("aria-label", open ? assistantCopy().minimize : assistantCopy().launcher);
-  document.querySelector(".app-shell").classList.toggle("has-assistant-open", open && assistantDesktop.matches);
   document.querySelector("#assistant-widget").classList.toggle("is-open", open);
   if (open) {
     if (focusInput) document.querySelector("#assistant-input").focus();
@@ -769,6 +1088,17 @@ function setAssistantOpen(open, returnFocus = false, focusInput = true) {
   } else if (returnFocus) {
     document.querySelector("#assistant-launcher").focus();
   }
+}
+
+function setAssistantFullscreen(fullscreen) {
+  assistantFullscreen = fullscreen;
+  document.querySelector("#assistant-panel").classList.toggle("is-fullscreen", fullscreen);
+  const button = document.querySelector("#assistant-fullscreen");
+  if (!button) return;
+  const label = fullscreen ? assistantCopy().exitFullscreen : assistantCopy().fullscreen;
+  button.setAttribute("aria-label", label);
+  button.setAttribute("title", label);
+  button.setAttribute("aria-pressed", String(fullscreen));
 }
 
 function assistantContext() {
@@ -821,7 +1151,7 @@ async function sendAssistantMessage(text) {
   typing.classList.add("is-typing");
 
   try {
-    const messages = assistantConversation.slice(-10);
+    const messages = assistantConversation.slice(-assistantHistoryLimit);
     if (messages[0]?.role === "model") messages.shift();
     const response = await fetch("/api/chat", {
       method: "POST",
@@ -832,7 +1162,9 @@ async function sendAssistantMessage(text) {
     if (!response.ok) throw new Error(result.error || assistantCopy().failed);
     if (typeof result.reply !== "string" || !result.reply.trim()) throw new Error(assistantCopy().invalidReply);
     assistantConversation.push({ role: "model", text: result.reply });
-    if (assistantConversation.length > 20) assistantConversation.splice(0, assistantConversation.length - 20);
+    if (assistantConversation.length > assistantConversationLimit) {
+      assistantConversation.splice(0, assistantConversation.length - assistantConversationLimit);
+    }
     addAssistantMessage("model", result.reply);
   } catch (error) {
     console.error("RUTA learning assistant request failed:", error);
@@ -878,6 +1210,12 @@ async function checkAssistantAvailability() {
 document.querySelector("#assistant-launcher").addEventListener("click", () => {
   setAssistantOpen(!assistantOpen);
 });
+const assistantFullscreenButton = document.querySelector("#assistant-fullscreen");
+if (assistantFullscreenButton) {
+  assistantFullscreenButton.addEventListener("click", () => {
+    setAssistantFullscreen(!assistantFullscreen);
+  });
+}
 document.querySelector("#assistant-close").addEventListener("click", () => setAssistantOpen(false, true));
 document.querySelector("#assistant-form").addEventListener("submit", (event) => {
   event.preventDefault();
@@ -888,7 +1226,9 @@ document.querySelector("#assistant-suggestions").addEventListener("click", (even
   if (button) sendAssistantMessage(button.dataset.chatPrompt);
 });
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && assistantOpen) setAssistantOpen(false, true);
+  if (event.key !== "Escape" || !assistantOpen) return;
+  if (assistantFullscreen) setAssistantFullscreen(false);
+  else setAssistantOpen(false, true);
 });
 
 document.querySelectorAll(".nav-link[data-view]").forEach((button) => {
@@ -947,6 +1287,12 @@ document.querySelector("#dialog-close").addEventListener("click", closeDetail);
 document.querySelector("#detail-dialog").addEventListener("click", (event) => {
   if (event.target === event.currentTarget) closeDetail();
 });
+document.querySelector("#activity-list").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-session-index]");
+  if (!button) return;
+  const session = progress.sessions[Number(button.dataset.sessionIndex)];
+  if (session) openSessionSummary(session);
+});
 
 document.querySelector("#language-switch").addEventListener("click", () => {
   language = language === "en" ? "tl" : "en";
@@ -964,37 +1310,27 @@ document.querySelector("#theme-switch").addEventListener("click", () => {
   }
 });
 
-document.querySelector("#menu-button").addEventListener("click", () => {
-  const menuButton = document.querySelector("#menu-button");
-  if (desktopNavigation) {
-    const collapsed = document.querySelector(".app-shell").classList.toggle("sidebar-collapsed");
-    menuButton.setAttribute("aria-expanded", String(!collapsed));
-    menuButton.setAttribute("aria-label", collapsed ? "Show navigation" : "Hide navigation");
-    return;
-  }
-  const open = !document.querySelector("#sidebar").classList.contains("is-open");
-  document.querySelector("#sidebar").classList.toggle("is-open", open);
-  document.querySelector("#sidebar-scrim").classList.toggle("is-visible", open);
-  menuButton.setAttribute("aria-expanded", String(open));
-  menuButton.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
+document.querySelectorAll("[data-navigation-toggle]").forEach((button) => {
+  button.addEventListener("click", () => setNavigationOpen(!isNavigationOpen()));
 });
 window.addEventListener("resize", () => {
   const nextDesktopNavigation = window.matchMedia("(min-width: 761px)").matches;
   if (nextDesktopNavigation === desktopNavigation) return;
   desktopNavigation = nextDesktopNavigation;
-  document.querySelector(".app-shell").classList.remove("sidebar-collapsed");
-  document.querySelector("#sidebar").classList.remove("is-open");
-  document.querySelector("#sidebar-scrim").classList.remove("is-visible");
-  document.querySelector("#menu-button").setAttribute("aria-expanded", String(desktopNavigation));
-  document.querySelector("#menu-button").setAttribute("aria-label", desktopNavigation ? "Hide navigation" : "Open navigation");
+  setNavigationOpen(desktopNavigation);
 });
 document.querySelector("#sidebar-scrim").addEventListener("click", () => {
-  document.querySelector("#sidebar").classList.remove("is-open");
-  document.querySelector("#sidebar-scrim").classList.remove("is-visible");
-  document.querySelector("#menu-button").setAttribute("aria-expanded", "false");
+  setNavigationOpen(false);
 });
 
-document.querySelector("#start-exam").addEventListener("click", startExam);
+document.querySelector("#exam-count-options").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-exam-count]");
+  if (!button) return;
+  examQuestionCount = Number(button.dataset.examCount);
+  renderExamQuestionCount();
+});
+document.querySelector("#start-exam").addEventListener("click", () => startExam("mock"));
+document.querySelector("#start-blitz").addEventListener("click", () => startExam("blitz"));
 document.querySelector("#reset-progress").addEventListener("click", () => {
   if (!window.confirm(t("clearConfirm"))) return;
   progress = { reviewed: [], sessions: [] };
@@ -1006,8 +1342,7 @@ document.querySelector("#reset-progress").addEventListener("click", () => {
 
 function initialize() {
   initializeAssistant();
-  document.querySelector("#menu-button").setAttribute("aria-expanded", String(desktopNavigation));
-  document.querySelector("#menu-button").setAttribute("aria-label", desktopNavigation ? "Hide navigation" : "Open navigation");
+  setNavigationOpen(desktopNavigation);
   if (!bank.length) {
     document.querySelector("#home-title").textContent = t("bankError");
     console.error("RUTA question bank is missing or empty.");
@@ -1022,10 +1357,22 @@ function initialize() {
   document.querySelector("#learn-category").value = "all";
   document.querySelector("#learn-total").textContent = `${lessonItems.length} ${t("lesson")}s`;
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("./service-worker.js").catch((error) => {
-      console.error("RUTA offline cache could not be installed:", error);
-      showToast("Offline caching could not be enabled. The app still works while this page is open.");
-    });
+    if (navigator.serviceWorker.controller) {
+      let reloadingForWorkerUpdate = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (reloadingForWorkerUpdate) return;
+        reloadingForWorkerUpdate = true;
+        location.reload();
+      });
+    }
+    navigator.serviceWorker.register("./service-worker.js", { updateViaCache: "none" })
+      .then((registration) => registration.update().catch((error) => {
+        console.error("RUTA app update check failed:", error);
+      }))
+      .catch((error) => {
+        console.error("RUTA offline cache could not be installed:", error);
+        showToast("Offline caching could not be enabled. The app still works while this page is open.");
+      });
   }
 }
 

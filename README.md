@@ -65,8 +65,13 @@ application, then refresh the health page. If it shows
 field remains false, confirm the Ollama service is listening on its default
 address, `http://127.0.0.1:11434`.
 
-The chat endpoint limits each client to 20 requests per minute and accepts
-short conversations only. RUTA does not save chat conversations.
+The chat endpoint limits each client to 20 requests per minute. Each user
+message can contain up to 1,200 characters, and the assistant can use up to 10
+previous exchanges (21 messages including the latest user message) for context.
+Replies can be up to 1,024 generated tokens; longer replies may take more time
+with a local model. RUTA does not save chat conversations. Use the expand
+control in the chat header to fill the screen; press Escape to return to the
+floating panel.
 
 ## Tests
 

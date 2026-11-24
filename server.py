@@ -53,13 +53,27 @@ STATIC_FILES = {
     "/manifest.json",
     "/road%20signs%20bg.png",
 }
+SIGN_IMAGE_DIRECTORY = ROOT / "pics for Ruta Web App"
+SIGN_IMAGE_URL_PREFIX = "/pics%20for%20Ruta%20Web%20App/"
+STATIC_FILES.update(
+    f"{SIGN_IMAGE_URL_PREFIX}{image.name}"
+    for image in SIGN_IMAGE_DIRECTORY.iterdir()
+    if image.is_file() and image.suffix.lower() == ".png"
+)
+TRANSPARENT_SIGN_IMAGE_DIRECTORY = SIGN_IMAGE_DIRECTORY / "transparent"
+STATIC_FILES.update(
+    f"{SIGN_IMAGE_URL_PREFIX}transparent/{image.name}"
+    for image in TRANSPARENT_SIGN_IMAGE_DIRECTORY.glob("*.png")
+    if image.is_file()
+)
 OLLAMA_URL = "http://127.0.0.1:11434"
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:1.5b").strip() or "qwen2.5:1.5b"
 OLLAMA_HEALTH_TIMEOUT_SECONDS = 2
 OLLAMA_CHAT_TIMEOUT_SECONDS = 120
-MAX_BODY_BYTES = 32 * 1024
-MAX_MESSAGES = 10
+MAX_BODY_BYTES = 128 * 1024
+MAX_MESSAGES = 21
 MAX_MESSAGE_LENGTH = 1200
+MAX_MODEL_MESSAGE_LENGTH = 6000
 RATE_LIMIT = 20
 RATE_WINDOW_SECONDS = 60
 request_times = defaultdict(deque)
@@ -148,7 +162,9 @@ class RUTARequestHandler(SimpleHTTPRequestHandler):
             self._send_json(400, {"error": "The chat request is not valid JSON."})
             return
         if not isinstance(payload, dict) or not self._valid_messages(payload.get("messages")):
-            self._send_json(400, {"error": "Send a message of up to 1,200 characters."})
+            self._send_json(400, {
+                "error": "Chat history is invalid. User messages must be 1,200 characters or fewer, and history is limited to 21 messages."
+            })
             return
 
         context = payload.get("context", {})
@@ -214,7 +230,8 @@ class RUTARequestHandler(SimpleHTTPRequestHandler):
             text = message.get("text")
             if role not in ("user", "model") or role == previous_role:
                 return False
-            if not isinstance(text, str) or not text.strip() or len(text) > MAX_MESSAGE_LENGTH:
+            max_length = MAX_MESSAGE_LENGTH if role == "user" else MAX_MODEL_MESSAGE_LENGTH
+            if not isinstance(text, str) or not text.strip() or len(text) > max_length:
                 return False
             previous_role = role
         return messages[0]["role"] == "user" and messages[-1]["role"] == "user"
@@ -238,7 +255,7 @@ class RUTARequestHandler(SimpleHTTPRequestHandler):
             "model": OLLAMA_MODEL,
             "messages": ollama_messages,
             "stream": False,
-            "options": {"num_predict": 512},
+            "options": {"num_predict": 1024},
         }).encode("utf-8")
         request = Request(
             f"{OLLAMA_URL}/api/chat",
