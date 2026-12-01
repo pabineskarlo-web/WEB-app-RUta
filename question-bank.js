@@ -547,7 +547,7 @@
         "image":  "ic_stop_sign.png",
         "english":  "Drivers must bring their vehicles to a complete stop before the stop line, and proceed only when the intersection is clear.",
         "filipino":  "Kailangang ihinto nang lubusan ng mga drayber ang sasakyan bago makarating sa guhit-hintuan, at magpatuloy lamang kapag ligtas at malinaw na ang interseksyon.",
-        "note":  "Disobeying this sign constitutes a \u0027Disregarding Traffic Sign\u0027 (DTS) violation, with a fine of â‚±1,000 under Joint Administrative Order 2014-01."
+        "note":  "Disobeying this sign constitutes a \u0027Disregarding Traffic Sign\u0027 (DTS) violation, with a fine of ₱1,000 under Joint Administrative Order 2014-01."
     },
     {
         "id":  "road-signs-02",
@@ -557,7 +557,7 @@
         "image":  "ic_give_way_sign.png",
         "english":  "Slow down or stop if necessary, and give way to traffic already on the road or crossing ahead.",
         "filipino":  "Magdahan-dahan o huminto kung kinakailangan, at magbigay-daan sa mga sasakyang tumatawid o nasa kalsada na.",
-        "note":  "Ignoring this sign is charged as a \u0027Disregarding Traffic Sign\u0027 (DTS) violation, with a fine of â‚±1,000."
+        "note":  "Ignoring this sign is charged as a \u0027Disregarding Traffic Sign\u0027 (DTS) violation, with a fine of ₱1,000."
     },
     {
         "id":  "road-signs-03",
@@ -567,7 +567,7 @@
         "image":  "ic_no_entry_sign.png",
         "english":  "Drivers are prohibited from entering the road or lane from this direction.",
         "filipino":  "Bawal pumasok ang mga sasakyan sa kalsada o lane mula sa direksyong ito.",
-        "note":  "Entering despite the sign is charged as a \u0027Disregarding Traffic Sign\u0027 (DTS) violation, with a fine of â‚±1,000."
+        "note":  "Entering despite the sign is charged as a \u0027Disregarding Traffic Sign\u0027 (DTS) violation, with a fine of ₱1,000."
     },
     {
         "id":  "road-signs-04",
@@ -587,7 +587,7 @@
         "image":  "ic_no_parking_sign.png",
         "english":  "Drivers must not park a vehicle within the marked stretch of road.",
         "filipino":  "Bawal magparada ang mga sasakyan sa naka-markang bahagi ng kalsada.",
-        "note":  "Violators are charged with a \u0027Disregarding Traffic Sign\u0027 (DTS) fine of â‚±1,000, and vehicles left parked risk towing and impounding fees set by the local government unit."
+        "note":  "Violators are charged with a \u0027Disregarding Traffic Sign\u0027 (DTS) fine of ₱1,000, and vehicles left parked risk towing and impounding fees set by the local government unit."
     },
     {
         "id":  "road-signs-06",
@@ -597,7 +597,7 @@
         "image":  "ic_no_u_turn_sign.png",
         "english":  "Drivers are prohibited from making a U-turn at this point.",
         "filipino":  "Bawal gumawa ng U-turn ang mga sasakyan sa puntong ito.",
-        "note":  "Making a U-turn where prohibited is charged as a \u0027Disregarding Traffic Sign\u0027 (DTS) violation, with a fine of â‚±1,000."
+        "note":  "Making a U-turn where prohibited is charged as a \u0027Disregarding Traffic Sign\u0027 (DTS) violation, with a fine of ₱1,000."
     },
     {
         "id":  "road-signs-07",
@@ -617,7 +617,7 @@
         "image":  "ic_pedestrian_crossing_sign.png",
         "english":  "Drivers must slow down and be ready to stop for pedestrians who may be crossing ahead.",
         "filipino":  "Dapat magpabagal ang mga drayber at maging handang huminto para sa mga pedestrian na maaaring tumatawid sa unahan.",
-        "note":  "Failing to give way to pedestrians at a crossing can be charged under \u0027Disregarding Traffic Sign\u0027 (DTS), with a fine of â‚±1,000."
+        "note":  "Failing to give way to pedestrians at a crossing can be charged under \u0027Disregarding Traffic Sign\u0027 (DTS), with a fine of ₱1,000."
     },
     {
         "id":  "road-signs-09",
@@ -627,7 +627,7 @@
         "image":  "ic_road_work_sign.png",
         "english":  "Drivers should expect lane narrowing, uneven road surfaces, or flaggers directing traffic ahead.",
         "filipino":  "Dapat asahan ng mga drayber ang paliit ng lane, hindi pantay na kalsada, o mga flagger na namamahala sa trapiko sa unahan.",
-        "note":  "There is no standalone fine for the sign itself, but ignoring flagger instructions in a work zone can be charged as \u0027Disregarding Traffic Sign\u0027 (DTS), with a fine of â‚±1,000."
+        "note":  "There is no standalone fine for the sign itself, but ignoring flagger instructions in a work zone can be charged as \u0027Disregarding Traffic Sign\u0027 (DTS), with a fine of ₱1,000."
     },
     {
         "id":  "road-signs-10",
@@ -647,7 +647,7 @@
         "image":  "ic_double_yellow_line.png",
         "english":  "Drivers must not overtake from either side of two solid yellow lines; crossing is only allowed to turn into a driveway or side street.",
         "filipino":  "Bawal mag-overtake ang mga drayber mula sa alinmang gilid ng dalawang solidong dilaw na guhit; maaari lamang tumawid upang pumasok sa isang daanan o kalyeng-tabi.",
-        "note":  "Violations are charged as Reckless Driving: â‚±2,000 for the first offense, â‚±3,000 plus a 3-month suspension for the second offense, and up to â‚±10,000 plus a 6-month suspension or revocation for repeat offenses."
+        "note":  "Violations are charged as Reckless Driving: ₱2,000 for the first offense, ₱3,000 plus a 3-month suspension for the second offense, and up to ₱10,000 plus a 6-month suspension or revocation for repeat offenses."
     },
     {
         "id":  "road-signs-12",
@@ -657,7 +657,7 @@
         "image":  "ic_solid_white_line.png",
         "english":  "Drivers should stay within their lane; crossing a solid white line to change lanes is discouraged except when necessary for safety.",
         "filipino":  "Dapat manatili ang mga drayber sa kanilang lane; hindi inirerekomenda ang pagtawid sa solidong puting guhit maliban kung kinakailangan para sa kaligtasan.",
-        "note":  "Crossing is charged under \u0027Disregarding Traffic Sign\u0027 (DTS), since road markings are treated the same as signs, with a fine of â‚±1,000."
+        "note":  "Crossing is charged under \u0027Disregarding Traffic Sign\u0027 (DTS), since road markings are treated the same as signs, with a fine of ₱1,000."
     },
     {
         "id":  "road-signs-13",
@@ -677,7 +677,7 @@
         "image":  "ic_yellow_box_junction.png",
         "english":  "Drivers must never stop inside a box junction marked with a yellow X, even if the light is green; enter only if there is clear space to exit.",
         "filipino":  "Bawal huminto ang mga sasakyan sa loob ng box junction na may dilaw na X, kahit berde ang ilaw; pumasok lamang kung may malinaw na espasyo para makalabas.",
-        "note":  "Violators are charged under \u0027Disregarding Traffic Sign\u0027 (DTS) with a fine of â‚±1,000, though some local government units enforce a separate ordinance fine for blocking intersections."
+        "note":  "Violators are charged under \u0027Disregarding Traffic Sign\u0027 (DTS) with a fine of ₱1,000, though some local government units enforce a separate ordinance fine for blocking intersections."
     },
     {
         "id":  "road-signs-15",
@@ -687,7 +687,7 @@
         "image":  "ic_zebra_crossing.png",
         "english":  "Drivers must stop behind the line, not on top of the crossing, even at a red light, to keep the pedestrian crossing clear.",
         "filipino":  "Dapat huminto ang mga drayber sa likod ng guhit, hindi sa ibabaw ng tawiran, kahit pula ang ilaw, upang manatiling bukas ang tawiran ng mga pedestrian.",
-        "note":  "Stopping on or blocking the crossing is charged under \u0027Disregarding Traffic Sign\u0027 (DTS), with a fine of â‚±1,000."
+        "note":  "Stopping on or blocking the crossing is charged under \u0027Disregarding Traffic Sign\u0027 (DTS), with a fine of ₱1,000."
     },
     {
         "id":  "road-signs-16",
@@ -697,7 +697,7 @@
         "image":  "ic_flashing_red_signal.png",
         "english":  "Drivers must treat a flashing red light exactly like a stop sign, coming to a complete stop before proceeding when it is safe.",
         "filipino":  "Dapat ituring ng mga drayber ang kumikislap na pulang ilaw tulad ng stop sign, ihinto nang lubusan ang sasakyan bago magpatuloy kapag ligtas na.",
-        "note":  "Proceeding without stopping is charged under \u0027Disregarding Traffic Sign\u0027 (DTS), with a fine of â‚±1,000."
+        "note":  "Proceeding without stopping is charged under \u0027Disregarding Traffic Sign\u0027 (DTS), with a fine of ₱1,000."
     },
     {
         "id":  "road-signs-17",

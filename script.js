@@ -1,6 +1,8 @@
 const bank = window.RUTA_QUESTION_BANK || [];
 const storageKey = "ruta-learning-progress-v1";
 const themeStorageKey = "ruta-theme";
+const navigationStorageKey = "ruta-navigation";
+const languageStorageKey = "ruta-language";
 const legacySessionGapMs = 10 * 60 * 1000;
 const examDoubleClickDelayMs = 500;
 const assistantHistoryLimit = 21;
@@ -11,6 +13,7 @@ const sentenceSegmenter = typeof Intl.Segmenter === "function"
 const categories = [...new Set(bank.map((item) => item.category))];
 const lessonItems = bank.filter((item) => item.category !== "Road signs");
 const signItems = bank.filter((item) => item.category === "Road signs");
+const lessonCategories = categories.filter((category) => lessonItems.some((item) => item.category === category));
 
 const assistantTranslations = {
   en: {
@@ -75,11 +78,25 @@ const assistantTranslations = {
 
 const translations = {
   en: {
+    skipToContent: "Skip to content", brandHome: "RUTA home", learningSections: "Learning sections",
+    navigation: "Main navigation", collapseNavigation: "Collapse navigation", expandNavigation: "Expand navigation",
+    openNavigation: "Open navigation", closeNavigation: "Close navigation",
+    nextLanguage: "Switch language to Filipino", themeSaveError: "Your theme preference could not be saved.",
+    offlineChecking: "Checking offline access", offlineUnavailable: "Offline guide unavailable",
+    connected: "Network connected", disconnected: "No network connection",
+    searchLessonsLabel: "Search lessons", searchSignsLabel: "Search road signs", signCategories: "Sign categories",
+    noLessons: "No lessons match these filters.", noSigns: "No road signs match these filters.", clearFilters: "Clear filters",
+    closeDetails: "Close details", contentLanguage: "Content language", previousLesson: "Previous lesson", nextLesson: "Next lesson",
+    continueLearning: "Continue learning", nextUp: "Next up", allCardsReviewed: "You've reviewed every learning card.",
+    practiceNextStep: "Try a scenario or review your assessment history.", progressSaveError: "Progress could not be saved in this browser.",
+    progressStart: "Start a practice session", lessonsReviewed: "Lessons reviewed", signsReviewed: "Road signs reviewed", practiceCompleted: "Completed practice sessions",
+    askRuta: "Ask RUTA", answerStatusCorrect: "Correct answer", answerStatusIncorrect: "Incorrect answer",
+    unansweredResult: "Unanswered", reviewTopicsAction: "Review study guide",
     navHome: "Home", navLearn: "Study guide", navSigns: "Road signs", navPractice: "Scenario practice", navExam: "Mock exam", navProgress: "My progress",
     offlineReady: "Ready offline", offlineDesc: "Your road guide, anywhere.", languageLabel: "Language", breadcrumb: "Road awareness", offline: "Offline ready",
     heroEyebrow: "YOUR EVERYDAY ROAD-SAFETY GUIDE", heroTitle: "Know the road.<br>Make it safer.", heroDescription: "A pocket guide to Philippine traffic rules, road signs, and safer journeys — in English and Filipino.",
     startLearning: "Start learning", tryScenario: "Try a scenario", heroNote: "Built for everyday awareness, not just exam day.", sharedRoad: "A safer shared road", smallSteps: "starts with small steps.",
-    exploreKicker: "EXPLORE RUTA", exploreTitle: "Your guide to the road", signCardTitle: "Road sign library", signCardDesc: "Recognize signs and understand what they mean.",
+    exploreKicker: "Explore RUTA", signCardTitle: "Road sign library", signCardDesc: "Recognize signs and understand what they mean.",
     ruleCardTitle: "Rules & road etiquette", ruleCardDesc: "Practical lessons for sharing the road safely.", lawCardTitle: "Laws & penalties", lawCardDesc: "Quickly look up common Philippine traffic laws.",
     practiceCardTitle: "Practice by lesson", practiceCardDesc: "Answer lesson-based questions and get feedback right away.", quickPractice: "Quick practice",
     keepGoing: "KEEP GOING", welcomeProgress: "Your learning journey starts here.", welcomeProgressSub: "Explore a topic to build your road-safety knowledge.",
@@ -89,10 +106,10 @@ const translations = {
     searchLessons: "Search lessons...", filterCategory: "Filter by topic", allTopics: "All topics", noResults: "No items match your search.",
     signsKicker: "KNOW WHAT THE ROAD IS TELLING YOU", signsTitle: "Road sign library", signsDescription: "A visual reference for Philippine road signs, markings, and signals.",
     searchSigns: "Search road signs...", allSigns: "All sign types", regulatory: "Regulatory", warning: "Warning", informational: "Informational",
-    practiceKicker: "PRACTICE BY TOPIC", practiceTitle: "Scenario practice", practiceDescription: "Choose a lesson and answer one question at a time. See the correct answer and explanation right away.",
-    noTimer: "No timer · Learn as you go", practiceTipKicker: "A LITTLE PRACTICE GOES A LONG WAY", practiceTipTitle: "Understand the why.",
+    practiceTitle: "Scenario practice", practiceDescription: "Choose a topic and answer one question at a time. See the correct answer and explanation right away.",
+    noTimer: "Untimed practice", practiceTipKicker: "A LITTLE PRACTICE GOES A LONG WAY", practiceTipTitle: "Understand the why.",
     practiceTipDesc: "Each answer includes an explanation and a learning note, so you can understand the rule behind the choice.",
-    practiceTopic: "Choose a lesson", scenarioCountLabel: "Questions in this topic", reviewTopics: "Review study topics",
+    practiceTopic: "Choose a topic", scenarioCountLabel: "Questions in this topic", reviewTopics: "Review study topics",
     practiceQuestionPrompt: "Which statement correctly describes", correct: "That's right.", incorrect: "Not quite. Review the correct answer and explanation.",
     explanation: "Explanation", learningNote: "ROAD-SAFETY NOTE", scenarioProgress: "Question", nextQuestion: "Next question",
     finishPractice: "Finish practice", practiceComplete: "Topic practice complete", practiceScore: "You answered correctly",
@@ -109,7 +126,7 @@ const translations = {
     examTimerLabel: "Exam time", questionTimerLabel: "Question time", blitzTimeout: "Time's up. Counted as wrong; moving to the next question.",
     examResultsTitle: "Practice complete", scoreLabel: "correct", reviewMistakes: "Review the questions you missed.", allCorrect: "Excellent work — you got every question right.",
     retryExam: "Try another exam", done: "Done", examReview: "ANSWER REVIEW", yourAnswer: "Your answer", correctAnswer: "Correct answer",
-    progressKicker: "YOUR ROAD-SAFETY JOURNEY", progressTitle: "My progress", progressDescription: "A little learning today can make a difference on the road tomorrow.",
+    progressTitle: "My progress", progressDescription: "See what you’ve reviewed and revisit your practice and exam results.",
     resetProgress: "Reset progress", byTopic: "BY TOPIC", topicProgress: "Topic progress", recentActivity: "RECENT ACTIVITY", activityTitle: "Learning history",
     cardsReviewed: "Cards reviewed", practiceSessions: "Scenario sessions", mockExams: "Exam sessions", bestScore: "Best score",
     noActivity: "Your learning activity will appear here.", clearConfirm: "Reset all saved RUTA progress on this device?",
@@ -126,6 +143,20 @@ const translations = {
     answerRequired: "Choose an answer before continuing.", submitConfirm: "Submit your exam now?", startOver: "Start a new exam",
   },
   tl: {
+    skipToContent: "Lumaktaw sa nilalaman", brandHome: "Panimula ng RUTA", learningSections: "Mga seksyon ng pag-aaral",
+    navigation: "Pangunahing nabigasyon", collapseNavigation: "Paliitin ang menu", expandNavigation: "Palawakin ang menu",
+    openNavigation: "Buksan ang menu", closeNavigation: "Isara ang menu",
+    nextLanguage: "Lumipat sa Ingles", themeSaveError: "Hindi nai-save ang piniling tema.",
+    offlineChecking: "Sinusuri ang offline na gabay", offlineUnavailable: "Hindi handa ang offline na gabay",
+    connected: "May koneksyon sa network", disconnected: "Walang koneksyon sa network",
+    searchLessonsLabel: "Maghanap ng aralin", searchSignsLabel: "Maghanap ng karatula", signCategories: "Mga uri ng karatula",
+    noLessons: "Walang araling tumutugma sa mga salaan.", noSigns: "Walang karatulang tumutugma sa mga salaan.", clearFilters: "Alisin ang mga salaan",
+    closeDetails: "Isara ang detalye", contentLanguage: "Wika ng nilalaman", previousLesson: "Nakaraang aralin", nextLesson: "Susunod na aralin",
+    continueLearning: "Ipagpatuloy ang pag-aaral", nextUp: "Susunod", allCardsReviewed: "Nirepaso mo na ang lahat ng kard ng kaalaman.",
+    practiceNextStep: "Subukan ang isang sitwasyon o balikan ang mga resulta mo.", progressSaveError: "Hindi nai-save ang progreso sa browser na ito.",
+    progressStart: "Magsimula ng pagsasanay", lessonsReviewed: "Mga araling nirepaso", signsReviewed: "Mga karatulang nirepaso", practiceCompleted: "Mga natapos na pagsasanay",
+    askRuta: "Magtanong sa RUTA", answerStatusCorrect: "Tamang sagot", answerStatusIncorrect: "Maling sagot",
+    unansweredResult: "Hindi nasagutan", reviewTopicsAction: "Balikan ang gabay sa pag-aaral",
     navHome: "Home", navLearn: "Gabay sa pag-aaral", navSigns: "Mga senyas sa kalsada", navPractice: "Pagsasanay sa sitwasyon", navExam: "Pagsusulit", navProgress: "Aking progreso",
     offlineReady: "Handa kahit offline", offlineDesc: "Gabay sa kalsada, kahit saan.", languageLabel: "Wika", breadcrumb: "Kaalaman sa kalsada", offline: "Handa offline",
     heroEyebrow: "GABAY SA KALIGTASAN SA KALSADA", heroTitle: "Unawain ang daan.<br>Gawing mas ligtas.", heroDescription: "Gabay sa mga batas-trapiko, senyas sa kalsada, at ligtas na paglalakbay sa Pilipinas — sa Ingles at Filipino.",
@@ -140,10 +171,10 @@ const translations = {
     searchLessons: "Maghanap ng aralin...", filterCategory: "Salain ayon sa paksa", allTopics: "Lahat ng paksa", noResults: "Walang katugmang resulta.",
     signsKicker: "UNAWAIN ANG MGA SENYAS SA KALSADA", signsTitle: "Aklatan ng mga senyas", signsDescription: "Biswal na sanggunian sa mga senyas, marka, at ilaw-trapiko sa Pilipinas.",
     searchSigns: "Maghanap ng senyas...", allSigns: "Lahat ng uri", allSigns: "Lahat ng uri", regulatory: "Nag-uutos", warning: "Babala", informational: "Pangkaalaman",
-    practiceKicker: "MAGSANAY AYON SA PAKSA", practiceTitle: "Pagsasanay sa sitwasyon", practiceDescription: "Pumili ng aralin at sumagot ng tig-iisang tanong. Makikita agad ang tamang sagot at paliwanag.",
-    noTimer: "Walang oras · Matuto habang nagsasanay", practiceTipKicker: "MAHALAGA ANG BAWAT PAGSASANAY", practiceTipTitle: "Unawain kung bakit.",
+    practiceTitle: "Pagsasanay sa sitwasyon", practiceDescription: "Pumili ng paksa at sumagot ng tig-iisang tanong. Makikita agad ang tamang sagot at paliwanag.",
+    noTimer: "Walang takdang oras", practiceTipKicker: "MAHALAGA ANG BAWAT PAGSASANAY", practiceTipTitle: "Unawain kung bakit.",
     practiceTipDesc: "May paliwanag at praktikal na tala ang bawat sagot upang maunawaan mo ang tuntunin.",
-    practiceTopic: "Pumili ng aralin", scenarioCountLabel: "Mga tanong sa paksang ito", reviewTopics: "Balikan ang mga paksa",
+    practiceTopic: "Pumili ng paksa", scenarioCountLabel: "Mga tanong sa paksang ito", reviewTopics: "Balikan ang mga paksa",
     practiceQuestionPrompt: "Aling pahayag ang wastong naglalarawan sa", correct: "Tama.", incorrect: "Hindi ito ang tamang sagot. Repasuhin ang tamang sagot at paliwanag.",
     explanation: "Paliwanag", learningNote: "PAALALA SA KALIGTASAN", scenarioProgress: "Tanong", nextQuestion: "Susunod na tanong",
     finishPractice: "Tapusin ang pagsasanay", practiceComplete: "Tapos na ang pagsasanay sa paksa", practiceScore: "Mga tamang sagot mo",
@@ -160,7 +191,7 @@ const translations = {
     examTimerLabel: "Oras ng pagsusulit", questionTimerLabel: "Oras sa tanong", blitzTimeout: "Naubos ang oras. Mali ang bilang; lilipat sa susunod na tanong.",
     examResultsTitle: "Tapos na ang pagsasanay", scoreLabel: "tama", reviewMistakes: "Repasuhin ang mga tanong na hindi nasagot nang tama.", allCorrect: "Napakahusay — lahat ng sagot mo ay tama.",
     retryExam: "Subukan muli", done: "Tapos na", examReview: "PAGSUSURI NG SAGOT", yourAnswer: "Sagot mo", correctAnswer: "Tamang sagot",
-    progressKicker: "PAG-UNLAD SA KALIGTASAN SA KALSADA", progressTitle: "Aking progreso", progressDescription: "Ang kaalaman ngayon ay makatutulong sa mas ligtas na biyahe bukas.",
+    progressTitle: "Aking progreso", progressDescription: "Tingnan ang mga nirepaso mo at balikan ang resulta ng iyong pagsasanay at pagsusulit.",
     resetProgress: "I-reset ang progreso", byTopic: "AYON SA PAKSA", topicProgress: "Progreso sa paksa", recentActivity: "KAMAKAILANG GAWAIN", activityTitle: "Kasaysayan ng pag-aaral",
     cardsReviewed: "Mga araling nirepaso", practiceSessions: "Mga sesyon ng sitwasyon", mockExams: "Mga sesyon ng pagsusulit", bestScore: "Pinakamataas na iskor",
     noActivity: "Lalabas dito ang mga aktibidad mo sa pag-aaral.", clearConfirm: "I-reset ang lahat ng progreso sa RUTA sa device na ito?",
@@ -195,20 +226,25 @@ const translationsByCategory = {
   "Road signs": "roadSigns",
 };
 
-let language = "en";
+let language = readPreference(languageStorageKey) === "tl" ? "tl" : "en";
 let darkMode = false;
 let currentView = "home";
 let currentCategory = "all";
 let currentSignCategory = "all";
 let currentDetail = null;
+let detailTrigger = null;
+let visibleLessons = [];
 let detailLanguage = "en";
 let toastTimer;
 let practiceState = null;
 let practiceCategory = "all";
 let examState = null;
 let examQuestionCount = 60;
-let desktopNavigation = window.matchMedia("(min-width: 761px)").matches;
-const assistantDesktop = window.matchMedia("(min-width: 1440px)");
+const desktopLayout = window.matchMedia("(min-width: 761px)");
+let desktopNavigation = desktopLayout.matches;
+const savedNavigation = readPreference(navigationStorageKey);
+let desktopExpanded = savedNavigation ? savedNavigation === "expanded" : window.matchMedia("(min-width: 1121px)").matches;
+let offlineState = "offlineChecking";
 let assistantConversation = [];
 let assistantOpen = false;
 let assistantFullscreen = false;
@@ -216,12 +252,23 @@ let assistantBusy = false;
 let assistantHealthState = "checking";
 let assistantModel = "qwen2.5:1.5b";
 
-function readThemePreference() {
+function readPreference(key) {
   try {
-    return localStorage.getItem(themeStorageKey) === "dark";
-  } catch (error) {
-    console.error("Could not load the saved RUTA theme:", error);
-    return false;
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function readThemePreference() {
+  return readPreference(themeStorageKey) === "dark";
+}
+
+function savePreference(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    if (key === themeStorageKey) showToast(t("themeSaveError"));
   }
 }
 
@@ -229,7 +276,7 @@ function applyTheme() {
   document.documentElement.dataset.theme = darkMode ? "dark" : "light";
   document.querySelector("#theme-switch").setAttribute("aria-pressed", String(darkMode));
   document.querySelector("#theme-value").textContent = t(darkMode ? "themeOn" : "themeOff");
-  document.querySelector('meta[name="theme-color"]').content = darkMode ? "#111923" : "#f3f6fb";
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue("--page").trim();
 }
 
 // Earlier versions stored each practice answer separately without a session ID.
@@ -308,12 +355,14 @@ function readProgress() {
 let progress = readProgress();
 
 function saveProgress() {
+  updateDashboardProgress();
   try {
     localStorage.setItem(storageKey, JSON.stringify(progress));
-    updateDashboardProgress();
+    return true;
   } catch (error) {
     console.error("Could not save RUTA progress:", error);
-    showToast("Progress could not be saved in this browser.");
+    showToast(t("progressSaveError"));
+    return false;
   }
 }
 
@@ -377,28 +426,39 @@ function applyTranslations() {
   document.querySelectorAll("[data-i18n-placeholder]").forEach((element) => {
     element.placeholder = t(element.dataset.i18nPlaceholder);
   });
+  document.querySelectorAll("[data-i18n-label]").forEach((element) => {
+    element.setAttribute("aria-label", t(element.dataset.i18nLabel));
+  });
   renderAssistantLabels();
   document.querySelector("#language-value").textContent = language === "en" ? "English" : "Filipino";
-  document.querySelector("#language-switch").setAttribute(
-    "aria-label",
-    language === "en" ? "Switch language to Filipino" : "Switch language to English",
-  );
+  const languageSwitch = document.querySelector("#language-switch");
+  languageSwitch.setAttribute("aria-label", t("nextLanguage"));
+  languageSwitch.dataset.tooltip = t("nextLanguage");
+  document.querySelector("#theme-switch").dataset.tooltip = t("darkMode");
+  document.querySelectorAll(".nav-link[data-view]").forEach((button) => {
+    const label = viewLabels[button.dataset.view][language];
+    button.setAttribute("aria-label", label);
+    button.dataset.tooltip = label;
+  });
+  updateNavigationLabels(isNavigationOpen());
+  updateOfflineStatus();
   applyTheme();
   document.querySelector("#breadcrumb-current").textContent = viewLabels[currentView][language];
   document.querySelector("#knowledge-count").textContent = `${bank.length} ${language === "en" ? "learning cards" : "kard ng kaalaman"}`;
   document.querySelector("#sign-count").textContent = `${signItems.length} ${t("signs")}`;
-  document.querySelector("#lesson-count").textContent = `${lessonItems.length} ${t("lesson")}s`;
+  document.querySelector("#lesson-count").textContent = `${lessonItems.length} ${t("lesson")}${language === "en" ? "s" : ""}`;
   document.querySelector("#law-count").textContent = `${bank.filter((item) => item.category === "Laws and penalties").length} ${language === "en" ? "references" : "sanggunian"}`;
-  document.querySelector("#learn-total").textContent = `${lessonItems.length} ${t("lesson")}${language === "en" ? "s" : ""}`;
-  document.querySelector("#signs-total").textContent = `${signItems.length} ${t("sign")}${language === "en" ? "s" : ""}`;
   renderTopicFilters();
+  renderSignCategoryFilters();
   renderPracticeCategories();
   renderLessons();
   renderSigns();
   if (practiceState) renderPractice();
-  if (examState && !examState.finished) renderExamQuestion();
+  if (examState?.finished) renderExamResults(examState.score, examState.timeUp);
+  else if (examState) renderExamQuestion();
   if (currentDetail) renderDetail();
   renderProgress();
+  updateDashboardProgress();
 }
 
 function categoryName(category) {
@@ -411,33 +471,65 @@ function isNavigationOpen() {
     : document.querySelector("#sidebar").classList.contains("is-open");
 }
 
-function setNavigationOpen(open) {
+function updateNavigationLabels(open) {
+  const label = t(desktopNavigation
+    ? open ? "collapseNavigation" : "expandNavigation"
+    : open ? "closeNavigation" : "openNavigation");
+  document.querySelectorAll("[data-navigation-toggle]").forEach((button) => {
+    button.setAttribute("aria-expanded", String(open));
+    button.setAttribute("aria-label", label);
+    button.dataset.tooltip = label;
+  });
+}
+
+function setNavigationOpen(open, moveFocus = false) {
   const appShell = document.querySelector(".app-shell");
   const sidebar = document.querySelector("#sidebar");
   const mobileOpen = !desktopNavigation && open;
   appShell.classList.toggle("sidebar-collapsed", desktopNavigation && !open);
   appShell.classList.toggle("navigation-open", mobileOpen);
   sidebar.classList.toggle("is-open", mobileOpen);
+  sidebar.inert = !desktopNavigation && !mobileOpen;
+  document.querySelector(".main-content").inert = mobileOpen;
+  document.querySelector(".skip-link").inert = mobileOpen;
+  document.querySelector("#assistant-widget").inert = mobileOpen;
   document.querySelector("#sidebar-scrim").classList.toggle("is-visible", mobileOpen);
-  const label = desktopNavigation
-    ? open ? "Hide navigation" : "Show navigation"
-    : open ? "Close navigation" : "Open navigation";
-  document.querySelectorAll("[data-navigation-toggle]").forEach((button) => {
-    button.setAttribute("aria-expanded", String(open));
-    button.setAttribute("aria-label", label);
-  });
+  updateNavigationLabels(open);
+  if (moveFocus && !desktopNavigation) {
+    const control = document.querySelector(mobileOpen ? "#sidebar-menu-button" : "#menu-button");
+    control.focus();
+    if (document.activeElement !== control) {
+      requestAnimationFrame(() => {
+        if (!desktopNavigation && isNavigationOpen() === mobileOpen) control.focus();
+      });
+    }
+  }
+}
+
+function focusHeading(heading) {
+  if (!heading) return;
+  heading.tabIndex = -1;
+  heading.dataset.readingFocus = "";
+  heading.focus();
 }
 
 function setView(view) {
-  if (!document.querySelector(`#view-${view}`)) return;
+  const section = document.getElementById(`view-${view}`);
+  if (!section) return;
   currentView = view;
   document.querySelectorAll(".view").forEach((section) => section.classList.toggle("is-visible", section.id === `view-${view}`));
-  document.querySelectorAll(".nav-link[data-view]").forEach((button) => button.classList.toggle("is-active", button.dataset.view === view));
+  document.querySelectorAll(".nav-link[data-view]").forEach((button) => {
+    const active = button.dataset.view === view;
+    button.classList.toggle("is-active", active);
+    if (active) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  });
   document.querySelector("#breadcrumb-current").textContent = viewLabels[view][language];
   if (!desktopNavigation) setNavigationOpen(false);
   if (view === "progress") renderProgress();
   if (view === "practice") renderPractice();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  focusHeading(section.querySelector("h1"));
+  window.scrollTo(0, 0);
 }
 
 function renderPracticeCategories() {
@@ -450,15 +542,11 @@ function renderPracticeCategories() {
 
 function renderTopicFilters() {
   const filter = document.querySelector("#learn-category");
-  const currentValue = categories.includes(filter.value) ? filter.value : "all";
-  filter.innerHTML = `<option value="all">${escapeHTML(t("allTopics"))}</option>${categories.map((category) => `<option value="${escapeHTML(category)}">${escapeHTML(categoryName(category))}</option>`).join("")}`;
-  filter.value = categories.includes(currentCategory) ? currentCategory : currentValue;
-  currentCategory = filter.value;
-  document.querySelector("#topic-shortcuts").innerHTML = [
-    `<button class="topic-chip ${currentCategory === "all" ? "is-selected" : ""}" data-category="all">${escapeHTML(t("allTopics"))}</button>`,
-    ...categories.map((category) => `<button class="topic-chip ${currentCategory === category ? "is-selected" : ""}" data-category="${escapeHTML(category)}">${escapeHTML(categoryName(category))}</button>`),
-  ].join("");
-  renderSignCategoryFilters();
+  filter.innerHTML = `<option value="all">${escapeHTML(t("allTopics"))}</option>${lessonCategories.map((category) => `<option value="${escapeHTML(category)}">${escapeHTML(categoryName(category))}</option>`).join("")}`;
+  filter.value = currentCategory;
+  document.querySelector("#topic-shortcuts").innerHTML = ["all", ...lessonCategories].map((category) =>
+    `<button class="topic-chip ${currentCategory === category ? "is-selected" : ""}" data-category="${escapeHTML(category)}" aria-pressed="${currentCategory === category}">${escapeHTML(category === "all" ? t("allTopics") : categoryName(category))}</button>`,
+  ).join("");
 }
 
 function preview(item) {
@@ -466,23 +554,28 @@ function preview(item) {
   return sentence.length > 138 ? `${sentence.slice(0, 135).trim()}…` : sentence;
 }
 
+function matchesSearch(item, search) {
+  if (!search) return true;
+  const fields = [item.title, item.topic, item.english, item.filipino];
+  return fields.some((field) => field?.toLocaleLowerCase().includes(search));
+}
+
 function renderLessons() {
   const search = document.querySelector("#learn-search").value.trim().toLocaleLowerCase();
-  const visible = lessonItems.filter((item) => {
+  visibleLessons = lessonItems.filter((item) => {
     const categoryMatches = currentCategory === "all" || item.category === currentCategory;
-    const searchable = `${item.title} ${item.topic} ${item.english} ${item.filipino}`.toLocaleLowerCase();
-    return categoryMatches && (!search || searchable.includes(search));
+    return categoryMatches && matchesSearch(item, search);
   });
-  document.querySelector("#lesson-grid").innerHTML = visible.map((item) => {
+  document.querySelector("#lesson-grid").innerHTML = visibleLessons.map((item) => {
     const reviewed = progress.reviewed.includes(item.id);
     const symbol = item.category === "Laws and penalties" ? "§" : item.category === "Right of way" ? "↗" : item.category === "Defensive driving" ? "✓" : "↗";
-    return `<button class="lesson-card ${reviewed ? "is-reviewed" : ""}" data-item-id="${escapeHTML(item.id)}">
+    return `<button class="lesson-card ${reviewed ? "is-reviewed" : ""}" data-item-id="${escapeHTML(item.id)}" aria-haspopup="dialog">
       <span class="lesson-icon" aria-hidden="true">${reviewed ? "✓" : symbol}</span>
-      <span class="lesson-card-copy"><span class="lesson-meta">${escapeHTML(categoryName(item.category))} · ${escapeHTML(item.topic)}</span><strong>${escapeHTML(item.title)}</strong><span>${escapeHTML(preview(item))}</span></span>
+      <span class="lesson-card-copy"><span class="lesson-meta">${escapeHTML(categoryName(item.category))} · ${escapeHTML(item.topic)}</span><strong>${escapeHTML(item.title)}</strong><span class="lesson-preview">${escapeHTML(preview(item))}</span>${reviewed ? `<span class="reviewed-tag">${escapeHTML(t("alreadyReviewed"))}</span>` : ""}</span>
     </button>`;
   }).join("");
-  document.querySelector("#learn-empty").hidden = visible.length > 0;
-  document.querySelector("#learn-total").textContent = `${visible.length} ${t("lesson")}${language === "en" ? "s" : ""}`;
+  document.querySelector("#learn-empty").hidden = visibleLessons.length > 0;
+  document.querySelector("#learn-total").textContent = `${visibleLessons.length} ${t("lesson")}${language === "en" && visibleLessons.length !== 1 ? "s" : ""}`;
 }
 
 function renderSignCategoryFilters() {
@@ -492,8 +585,10 @@ function renderSignCategoryFilters() {
     ["Warning", "warning"],
     ["Informational", "informational"],
   ];
-  document.querySelector("#sign-categories").innerHTML = filters.map(([value, key]) => (
-    `<button class="category-pill ${currentSignCategory === value ? "is-selected" : ""}" data-sign-category="${value}">${escapeHTML(t(key))}</button>`
+  document.querySelector("#sign-categories").innerHTML = filters.filter(([value]) =>
+    value === "all" || signItems.some((item) => signCategory(item) === value)
+  ).map(([value, key]) => (
+    `<button class="category-pill ${currentSignCategory === value ? "is-selected" : ""}" data-sign-category="${value}" aria-pressed="${currentSignCategory === value}">${escapeHTML(t(key))}</button>`
   )).join("");
 }
 
@@ -543,34 +638,40 @@ const SIGN_ILLUSTRATIONS = {
   "road-signs-17": '<span class="sign-illustration sign-illustration--flashing-yellow"><span></span></span>',
 };
 
+function signArt(item, large = false) {
+  const illustration = SIGN_ILLUSTRATIONS[item.id];
+  const size = large ? 144 : 80;
+  const art = illustration || (item.image
+    ? `<img class="sign-image" src="pics%20for%20Ruta%20Web%20App/transparent/${escapeHTML(encodeURIComponent(item.image))}" alt="" width="${size}" height="${size}" ${large ? "" : 'loading="lazy" decoding="async"'} />`
+    : `<span class="sign-shape">${escapeHTML(signGlyph(item))}</span>`);
+  return `<span class="sign-art${large ? " detail-art" : ""}" data-sign-type="${signType(item)}" aria-hidden="true">${art}</span>`;
+}
+
 function renderSigns() {
   const search = document.querySelector("#sign-search").value.trim().toLocaleLowerCase();
   const visible = signItems.filter((item) => {
     const categoryMatches = currentSignCategory === "all" || signCategory(item) === currentSignCategory;
-    const searchable = item.title.toLocaleLowerCase();
-    return categoryMatches && (!search || searchable.includes(search));
+    return categoryMatches && matchesSearch(item, search);
   });
+  if (search) visible.sort((left, right) => Number(right.title.toLocaleLowerCase().includes(search)) - Number(left.title.toLocaleLowerCase().includes(search)));
   document.querySelector("#sign-grid").innerHTML = visible.map((item) => {
-    const type = signType(item);
     const signGroup = signCategory(item);
-    const illustration = SIGN_ILLUSTRATIONS[item.id];
-    const signArt = illustration
-      ? illustration
-      : item.image
-        ? `<img class="sign-image" src="pics%20for%20Ruta%20Web%20App/transparent/${escapeHTML(encodeURIComponent(item.image))}" alt="" />`
-        : `<span class="sign-shape">${escapeHTML(signGlyph(item))}</span>`;
-    return `<button class="sign-card" data-item-id="${escapeHTML(item.id)}" data-sign-type="${type}">
-      <span class="sign-art" aria-hidden="true">${signArt}</span>
+    return `<button class="sign-card" data-item-id="${escapeHTML(item.id)}" aria-haspopup="dialog">
+      ${signArt(item)}
       <strong>${escapeHTML(item.title)}</strong>
-      <span>${escapeHTML(preview(item))}</span>
+      <span class="sign-meaning">${escapeHTML(preview(item))}</span>
       <span class="sign-category-label">${escapeHTML(t(signGroup.toLocaleLowerCase()))}</span>
+      ${progress.reviewed.includes(item.id) ? `<span class="reviewed-tag">${escapeHTML(t("alreadyReviewed"))}</span>` : ""}
     </button>`;
   }).join("");
   document.querySelector("#sign-empty").hidden = visible.length > 0;
-  document.querySelector("#signs-total").textContent = `${visible.length} ${t("sign")}${language === "en" ? "s" : ""}`;
+  document.querySelector("#reset-sign-filters").hidden = !search && currentSignCategory === "all";
+  document.querySelector("#signs-total").textContent = `${visible.length} ${t("sign")}${language === "en" && visible.length !== 1 ? "s" : ""}`;
 }
 
-function openDetail(item) {
+function openDetail(item, trigger = document.activeElement) {
+  if (!item) return;
+  detailTrigger = trigger;
   currentDetail = item;
   detailLanguage = language;
   const dialog = document.querySelector("#detail-dialog");
@@ -585,40 +686,54 @@ function renderDetail() {
   const item = currentDetail;
   const reviewed = progress.reviewed.includes(item.id);
   const detailText = textFor(item, "english", detailLanguage);
+  const isSign = item.category === "Road signs";
+  const lessonIndex = visibleLessons.findIndex((lesson) => lesson.id === item.id);
+  const previous = isSign || lessonIndex < 1 ? null : visibleLessons[lessonIndex - 1];
+  const next = isSign || lessonIndex < 0 ? null : visibleLessons[lessonIndex + 1];
   document.querySelector("#detail-content").innerHTML = `
-    <div class="detail-heading"><span class="lesson-meta">${escapeHTML(t("itemLabel"))} · ${escapeHTML(categoryName(item.category))} · ${escapeHTML(item.topic)}</span><h2 id="detail-title">${escapeHTML(item.title)}</h2></div>
-    <div class="detail-language" role="group" aria-label="Content language">
-      <button data-detail-language="en" class="${detailLanguage === "en" ? "is-selected" : ""}">${escapeHTML(t("english"))}</button>
-      <button data-detail-language="tl" class="${detailLanguage === "tl" ? "is-selected" : ""}">${escapeHTML(t("filipino"))}</button>
+    <div class="detail-heading"><span class="lesson-meta">${escapeHTML(isSign ? t(signCategory(item).toLocaleLowerCase()) : categoryName(item.category))} · ${escapeHTML(item.topic)}</span><h2 id="detail-title">${escapeHTML(item.title)}</h2></div>
+    ${isSign ? signArt(item, true) : ""}
+    <div class="detail-language" role="group" aria-label="${escapeHTML(t("contentLanguage"))}">
+      <button data-detail-language="en" aria-pressed="${detailLanguage === "en"}" class="${detailLanguage === "en" ? "is-selected" : ""}">${escapeHTML(t("english"))}</button>
+      <button data-detail-language="tl" aria-pressed="${detailLanguage === "tl"}" class="${detailLanguage === "tl" ? "is-selected" : ""}">${escapeHTML(t("filipino"))}</button>
     </div>
     <div class="detail-body" lang="${detailLanguage === "tl" ? "fil" : "en"}">${escapeHTML(detailText)}</div>
     ${item.note ? `<div class="detail-note"><strong>${escapeHTML(t("ltoNote"))}</strong>${escapeHTML(item.note)}</div>` : ""}
-    <div class="detail-actions"><button class="button button-outline" id="detail-done">${escapeHTML(t("close"))}</button><button class="button ${reviewed ? "button-outline" : "button-primary"}" id="mark-reviewed" ${reviewed ? "disabled" : ""}>${escapeHTML(reviewed ? t("alreadyReviewed") : t("markReviewed"))}</button></div>`;
+    ${item.category === "Laws and penalties" ? `<p class="law-disclaimer">${escapeHTML(t("disclaimer"))}</p>` : ""}
+    <div class="detail-actions"><button class="button button-outline" id="detail-done">${escapeHTML(t("close"))}</button><button class="button ${reviewed ? "button-outline" : "button-primary"}" id="mark-reviewed" ${reviewed ? "disabled" : ""}>${escapeHTML(reviewed ? t("alreadyReviewed") : t("markReviewed"))}</button></div>
+    ${previous || next ? `<div class="detail-pagination">${previous ? `<button class="button button-outline" id="detail-previous" type="button">${escapeHTML(t("previousLesson"))}</button>` : ""}${next ? `<button class="button button-outline" id="detail-next" type="button">${escapeHTML(t("nextLesson"))}</button>` : ""}</div>` : ""}`;
   document.querySelectorAll("[data-detail-language]").forEach((button) => {
     button.addEventListener("click", () => {
       detailLanguage = button.dataset.detailLanguage;
       renderDetail();
+      document.querySelector(`[data-detail-language="${detailLanguage}"]`).focus();
     });
   });
   document.querySelector("#detail-done").addEventListener("click", closeDetail);
   document.querySelector("#mark-reviewed").addEventListener("click", () => {
     if (!progress.reviewed.includes(item.id)) progress.reviewed.push(item.id);
-    saveProgress();
-    renderLessons();
+    const saved = saveProgress();
     renderDetail();
-    showToast(t("reviewedToast"));
+    document.querySelector("#detail-done").focus();
+    if (saved) showToast(t("reviewedToast"));
+  });
+  [[previous, "#detail-previous"], [next, "#detail-next"]].forEach(([lesson, selector]) => {
+    document.querySelector(selector)?.addEventListener("click", () => {
+      currentDetail = lesson;
+      renderDetail();
+      document.querySelector("#detail-dialog").scrollTop = 0;
+      focusHeading(document.querySelector("#detail-title"));
+    });
   });
 }
 
 function closeDetail() {
-  const dialog = document.querySelector("#detail-dialog");
-  dialog.classList.remove("is-lesson-detail", "is-session-summary");
-  dialog.close();
-  currentDetail = null;
+  document.querySelector("#detail-dialog").close();
 }
 
 function openSessionSummary(session) {
   currentDetail = null;
+  detailTrigger = document.activeElement;
   const isExam = session.type === "exam";
   const typeLabel = isExam
     ? session.mode === "blitz" ? t("blitzSession") : t("examSession")
@@ -712,6 +827,7 @@ function renderPractice() {
     document.querySelector("#restart-practice").addEventListener("click", () => {
       practiceState = createPracticeState();
       renderPractice();
+      focusHeading(document.querySelector("#practice-card h2"));
     });
     return;
   }
@@ -721,15 +837,17 @@ function renderPractice() {
     let stateClass = "";
     if (answered && index === question.correctIndex) stateClass = "is-correct";
     else if (answered && index === question.selected) stateClass = "is-incorrect";
-    return `<button class="answer-option ${stateClass}" data-answer-index="${index}" aria-pressed="${question.selected === index}" ${answered ? "disabled" : ""}><span class="answer-letter">${String.fromCharCode(65 + index)}</span><span>${escapeHTML(textFor(item, "english"))}</span></button>`;
+    const answerStatus = stateClass === "is-correct" ? t("answerStatusCorrect") : stateClass ? t("answerStatusIncorrect") : "";
+    return `<button class="answer-option ${stateClass}" data-answer-index="${index}" aria-pressed="${question.selected === index}" ${answered ? "disabled" : ""}><span class="answer-letter">${String.fromCharCode(65 + index)}</span><span>${escapeHTML(textFor(item, "english"))}${answerStatus ? `<strong class="answer-status">${escapeHTML(answerStatus)}</strong>` : ""}</span></button>`;
   }).join("");
   const feedback = answered
-    ? `<div class="answer-feedback" role="status"><strong>${escapeHTML(t(question.selected === question.correctIndex ? "correct" : "incorrect"))} ${escapeHTML(t("explanation"))}</strong>${escapeHTML(textFor(question.item, "english"))}${question.item.note ? `<p><strong>${escapeHTML(t("learningNote"))}:</strong> ${escapeHTML(question.item.note)}</p>` : ""}</div>`
+    ? `<div class="answer-feedback"><h3 id="practice-feedback">${escapeHTML(t(question.selected === question.correctIndex ? "correct" : "incorrect"))}</h3>${escapeHTML(textFor(question.item, "english"))}${question.item.note ? `<p><strong>${escapeHTML(t("learningNote"))}:</strong> ${escapeHTML(question.item.note)}</p>` : ""}</div>`
     : "";
   const advanceLabel = practiceState.index === questionCount - 1 ? t("finishPractice") : t("nextQuestion");
   document.querySelector("#practice-card").innerHTML = `
-    <div class="practice-meta"><strong>${escapeHTML(categoryName(question.item.category))}</strong><span class="scenario-number">${escapeHTML(t("scenarioProgress"))} · ${practiceState.index + 1} / ${questionCount}</span></div>
-    <div class="practice-question-box"><span>${escapeHTML(t("practiceQuestionLabel"))}</span><h2 lang="${language === "tl" ? "fil" : "en"}">${escapeHTML(questionPrompt(question.item))}</h2></div>
+    <div class="practice-meta"><strong>${escapeHTML(categoryName(question.item.category))}</strong><span class="scenario-number" id="practice-position">${escapeHTML(t("scenarioProgress"))} · ${practiceState.index + 1} / ${questionCount}</span></div>
+    <progress class="practice-progress" max="${questionCount}" value="${practiceState.index + 1}" aria-labelledby="practice-position"></progress>
+    <div class="practice-question-box"><h2>${escapeHTML(questionPrompt(question.item))}</h2></div>
     <div class="answer-list">${answerOptions}</div>
     ${feedback}
     ${answered ? `<div class="practice-controls"><button class="button button-primary" id="advance-practice">${escapeHTML(advanceLabel)} <span aria-hidden="true">→</span></button></div>` : ""}`;
@@ -740,12 +858,14 @@ function renderPractice() {
       if (question.selected === question.correctIndex) practiceState.score += 1;
       savePracticeSession();
       renderPractice();
+      focusHeading(document.querySelector("#practice-feedback"));
     });
   });
   const advanceButton = document.querySelector("#advance-practice");
   if (advanceButton) advanceButton.addEventListener("click", () => {
     practiceState.index += 1;
     renderPractice();
+    focusHeading(document.querySelector("#practice-card h2"));
   });
 }
 
@@ -767,6 +887,7 @@ function startExam(mode = "mock", questionCount = examQuestionCount) {
   document.querySelector("#exam-results").hidden = true;
   document.querySelector("#exam-session").hidden = false;
   renderExamQuestion();
+  focusHeading(document.querySelector(".exam-question"));
   examState.timer = window.setInterval(updateExamTimer, mode === "blitz" ? 250 : 1000);
 }
 
@@ -846,7 +967,9 @@ function handleBlitzTimeout() {
   }
   examState.index += 1;
   startBlitzQuestionTimer(examState.questions[examState.index]);
+  const focusWasInExam = document.querySelector("#exam-session").contains(document.activeElement);
   renderExamQuestion();
+  if (focusWasInExam) focusHeading(document.querySelector(".exam-question"));
 }
 
 function renderExamQuestion() {
@@ -858,9 +981,9 @@ function renderExamQuestion() {
   const timerSeconds = mode === "blitz" ? examState.questionSecondsRemaining : examState.secondsRemaining;
   const timerIsLow = mode === "blitz" ? timerSeconds <= 5 : timerSeconds <= 300;
   document.querySelector("#exam-session").innerHTML = `
-    <div class="exam-topline"><span class="exam-progress-label">${escapeHTML(t("question"))} <strong>${index + 1}</strong> ${escapeHTML(t("of"))} ${questions.length} · ${answered} ${language === "en" ? "answered" : "nasagot"}</span><div class="exam-session-actions">${mode === "blitz" ? `<span class="exam-mode-badge">${escapeHTML(t("blitzSession"))}</span>` : ""}<span class="exam-clock"><span class="exam-timer-label">${escapeHTML(timerLabel)}</span><span class="exam-timer ${timerIsLow ? "is-low" : ""}" id="exam-timer" aria-label="${escapeHTML(timerLabel)}">${formatTime(timerSeconds)}</span></span><button class="exam-stop-button" id="exam-stop" type="button">${escapeHTML(t("stopExam"))}</button></div></div>
-    <div class="exam-progress-track"><i style="width:${((index + 1) / questions.length) * 100}%"></i></div>
-    <p class="exam-question">${escapeHTML(questionPrompt(question.item))}</p>
+    <div class="exam-topline"><span class="exam-progress-label" id="exam-position">${escapeHTML(t("question"))} <strong>${index + 1}</strong> ${escapeHTML(t("of"))} ${questions.length} · ${answered} ${language === "en" ? "answered" : "nasagot"}</span><div class="exam-session-actions">${mode === "blitz" ? `<span class="exam-mode-badge">${escapeHTML(t("blitzSession"))}</span>` : ""}<span class="exam-clock"><span class="exam-timer-label" id="exam-timer-label">${escapeHTML(timerLabel)}</span><span class="exam-timer ${timerIsLow ? "is-low" : ""}" id="exam-timer" role="timer" aria-labelledby="exam-timer-label">${formatTime(timerSeconds)}</span></span><button class="exam-stop-button" id="exam-stop" type="button">${escapeHTML(t("stopExam"))}</button></div></div>
+    <progress class="exam-progress-track" max="${questions.length}" value="${index + 1}" aria-labelledby="exam-position"></progress>
+    <h2 class="exam-question">${escapeHTML(questionPrompt(question.item))}</h2>
     <div class="exam-choice-list">${question.options.map((option, optionIndex) => {
       const selected = question.selected === optionIndex;
       return `<button class="exam-choice ${selected ? "is-selected" : ""}" data-exam-option="${optionIndex}" aria-pressed="${selected}"><span class="answer-letter">${String.fromCharCode(65 + optionIndex)}</span><span>${escapeHTML(textFor(option, "english"))}</span><span class="exam-choice-indicator" aria-hidden="true">${selected ? "✓" : ""}</span></button>`;
@@ -872,7 +995,7 @@ function renderExamQuestion() {
         : `<button class="button button-primary" id="exam-submit">${escapeHTML(t("submitExam"))}</button>`}
     </div></div>`;
   document.querySelectorAll("[data-exam-option]").forEach((button) => {
-    button.addEventListener("click", () => {
+    button.addEventListener("click", (event) => {
       if (!examState || examState.finished) return;
       if (examState.mode === "blitz" && Date.now() >= examState.questionDeadline) {
         handleBlitzTimeout();
@@ -882,7 +1005,7 @@ function renderExamQuestion() {
       const now = Date.now();
       const previousClick = examState.lastOptionClick;
       const elapsed = previousClick ? now - previousClick.time : null;
-      const isDoubleClick = previousClick
+      const isDoubleClick = event.detail > 0 && previousClick
         && previousClick.optionIndex === optionIndex
         && elapsed >= 0
         && elapsed <= examDoubleClickDelayMs;
@@ -891,8 +1014,9 @@ function renderExamQuestion() {
         advanceExamQuestion();
         return;
       }
-      examState.lastOptionClick = { optionIndex, time: now };
+      examState.lastOptionClick = event.detail > 0 ? { optionIndex, time: now } : null;
       renderExamQuestion();
+      document.querySelector(`[data-exam-option="${optionIndex}"]`).focus({ preventScroll: true });
     });
   });
   const previousButton = document.querySelector("#exam-previous");
@@ -900,6 +1024,7 @@ function renderExamQuestion() {
     examState.lastOptionClick = null;
     if (examState.index > 0) examState.index -= 1;
     renderExamQuestion();
+    focusHeading(document.querySelector(".exam-question"));
   });
   document.querySelector("#exam-stop").addEventListener("click", stopExam);
   const nextButton = document.querySelector("#exam-next");
@@ -916,6 +1041,7 @@ function advanceExamQuestion() {
   examState.index += 1;
   if (examState.mode === "blitz") startBlitzQuestionTimer(examState.questions[examState.index]);
   renderExamQuestion();
+  focusHeading(document.querySelector(".exam-question"));
 }
 
 function stopExam() {
@@ -931,6 +1057,8 @@ function finishExam(timeUp) {
   examState.finished = true;
   window.clearInterval(examState.timer);
   const correctAnswers = examState.questions.filter((question) => question.selected === question.correctIndex).length;
+  examState.score = correctAnswers;
+  examState.timeUp = timeUp;
   progress.sessions.push({
     type: "exam",
     mode: examState.mode,
@@ -944,23 +1072,27 @@ function finishExam(timeUp) {
       correct: question.selected === question.correctIndex,
     })),
   });
-  saveProgress();
+  const saved = saveProgress();
   renderExamResults(correctAnswers, timeUp);
+  if (currentView === "exam" && !assistantFullscreen && !document.querySelector("#sidebar").classList.contains("is-open")) {
+    focusHeading(document.querySelector(".result-heading h2"));
+  }
+  if (saved) showToast(t("scoreToast"));
 }
 
 function renderExamResults(score, timeUp) {
   const percentage = Math.round((score / examState.questions.length) * 100);
   const missed = examState.questions.filter((question) => question.selected !== question.correctIndex);
+  const unanswered = examState.questions.filter((question) => question.selected === null).length;
   const examModeLabel = examState.mode === "blitz" ? t("blitzSession") : t("examSession");
   document.querySelector("#exam-session").hidden = true;
   document.querySelector("#exam-results").hidden = false;
   document.querySelector("#exam-results").innerHTML = `
-    <div class="result-heading"><span class="exam-mode-badge">${escapeHTML(examModeLabel)}</span><span class="section-kicker">${escapeHTML(t("examResultsTitle").toLocaleUpperCase())}</span><h2>${timeUp ? escapeHTML(t("examTimeUp")) : percentage >= 80 ? escapeHTML(language === "en" ? "Strong road-safety knowledge." : "Mahusay ang kaalaman mo sa kaligtasan.") : escapeHTML(language === "en" ? "Keep building your road knowledge." : "Ipagpatuloy ang pag-aaral sa kaligtasan sa kalsada.")}</h2><p>${score} / ${examState.questions.length} ${escapeHTML(t("scoreLabel"))} · ${percentage}%</p><div class="result-score">${percentage}%<span>${score} / ${examState.questions.length}</span></div><p>${missed.length === 0 ? escapeHTML(t("allCorrect")) : escapeHTML(t("reviewMistakes"))}</p></div>
-    ${missed.length ? `<div class="section-kicker">${escapeHTML(t("examReview"))}</div><div class="result-review">${missed.map((question) => `<article class="result-answer is-wrong"><strong>${escapeHTML(question.item.title)}</strong><span>${escapeHTML(t("yourAnswer"))}: ${escapeHTML(question.selected === null ? "—" : textFor(question.options[question.selected], "english"))}</span><span>${escapeHTML(t("correctAnswer"))}: ${escapeHTML(textFor(question.item, "english"))}</span></article>`).join("")}</div>` : ""}
-    <div class="result-actions"><button class="button button-outline" id="exam-done">${escapeHTML(t("done"))}</button><button class="button button-primary" id="exam-retry">${escapeHTML(t("retryExam"))}</button></div>`;
+    <div class="result-heading"><span class="exam-mode-badge">${escapeHTML(examModeLabel)}</span><h2>${escapeHTML(t(timeUp ? "examTimeUp" : "examResultsTitle"))}</h2><strong class="result-score">${percentage}%</strong><p>${score} / ${examState.questions.length} ${escapeHTML(t("scoreLabel"))} · ${missed.length - unanswered} ${escapeHTML(t("sessionIncorrect").toLocaleLowerCase())} · ${unanswered} ${escapeHTML(t("unanswered"))}</p><p>${missed.length === 0 ? escapeHTML(t("allCorrect")) : escapeHTML(t("reviewMistakes"))}</p></div>
+    <div class="result-actions"><button class="button button-outline" id="exam-done">${escapeHTML(t("done"))}</button>${missed.length ? `<button class="button button-outline" data-action="view" data-target="learn">${escapeHTML(t("reviewTopicsAction"))}</button>` : ""}<button class="button button-primary" id="exam-retry">${escapeHTML(t("retryExam"))}</button></div>
+    ${missed.length ? `<h3 class="result-review-title">${escapeHTML(t("examReview"))}</h3><div class="result-review">${missed.map((question) => `<article class="result-answer is-wrong"><strong>${escapeHTML(question.item.title)}</strong><span>${escapeHTML(t("yourAnswer"))}: ${escapeHTML(question.selected === null ? t("unansweredResult") : textFor(question.options[question.selected], "english"))}</span><span>${escapeHTML(t("correctAnswer"))}: ${escapeHTML(textFor(question.item, "english"))}</span>${question.item.note ? `<span>${escapeHTML(question.item.note)}</span>` : ""}</article>`).join("")}</div>` : ""}`;
   document.querySelector("#exam-done").addEventListener("click", resetExamView);
   document.querySelector("#exam-retry").addEventListener("click", () => startExam(examState.mode, examState.questions.length));
-  showToast(t("scoreToast"));
 }
 
 function resetExamView() {
@@ -969,36 +1101,53 @@ function resetExamView() {
   document.querySelector("#exam-intro").hidden = false;
   document.querySelector("#exam-session").hidden = true;
   document.querySelector("#exam-results").hidden = true;
+  focusHeading(document.querySelector("#exam-intro h2"));
 }
 
 function updateDashboardProgress() {
-  const ratio = bank.length ? Math.round((progress.reviewed.length / bank.length) * 100) : 0;
+  const reviewedCount = bank.filter((item) => progress.reviewed.includes(item.id)).length;
+  const ratio = bank.length ? Math.round((reviewedCount / bank.length) * 100) : 0;
   document.querySelector("#progress-label").innerHTML = `${ratio}% <span>${escapeHTML(t("reviewed"))}</span>`;
-  document.querySelector("#progress-bar").style.width = `${ratio}%`;
+  document.querySelector("#progress-bar").value = ratio;
+  document.querySelector("#continue-progress").hidden = reviewedCount === 0;
   const continueTitle = document.querySelector("#continue-title");
   const continueSubtitle = document.querySelector("#continue-subtitle");
-  if (progress.reviewed.length) {
-    continueTitle.textContent = language === "en" ? `You've reviewed ${progress.reviewed.length} of ${bank.length} learning cards.` : `Nirepaso mo na ang ${progress.reviewed.length} sa ${bank.length} kard ng kaalaman.`;
-    continueSubtitle.textContent = language === "en" ? "Keep going — a few minutes of learning can make every trip safer." : "Ipagpatuloy — makatutulong sa kaligtasan ang ilang minutong pag-aaral.";
+  const continueButton = document.querySelector("#continue-learning");
+  if (reviewedCount) {
+    const next = nextLearningCard();
+    continueTitle.textContent = next
+      ? language === "en" ? `You've reviewed ${reviewedCount} of ${bank.length} learning cards.` : `Nirepaso mo na ang ${reviewedCount} sa ${bank.length} kard ng kaalaman.`
+      : t("allCardsReviewed");
+    continueSubtitle.textContent = next ? `${t("nextUp")} · ${next.title}` : t("practiceNextStep");
+    continueButton.textContent = t(next ? "continueLearning" : "viewProgress");
   } else {
     continueTitle.textContent = t("welcomeProgress");
     continueSubtitle.textContent = t("welcomeProgressSub");
+    continueButton.textContent = t("startLearning");
   }
+}
+
+function nextLearningCard() {
+  return lessonItems.find((item) => !progress.reviewed.includes(item.id))
+    || signItems.find((item) => !progress.reviewed.includes(item.id));
 }
 
 function renderProgress() {
   const examSessions = progress.sessions.filter((session) => session.type === "exam");
   const practiceSessions = progress.sessions.filter((session) => session.type === "practice");
-  const best = examSessions.reduce((high, session) => Math.max(high, Math.round((session.score / session.total) * 100)), 0);
+  const scoredExams = examSessions.filter((session) => session.total > 0);
+  const best = scoredExams.reduce((high, session) => Math.max(high, Math.round((session.score / session.total) * 100)), 0);
+  const completedPractice = practiceSessions.filter((session) => session.completed !== false).length;
+  const lessonsReviewed = lessonItems.filter((item) => progress.reviewed.includes(item.id)).length;
+  const signsReviewed = signItems.filter((item) => progress.reviewed.includes(item.id)).length;
   document.querySelector("#progress-overview").innerHTML = `
-    <article class="progress-stat"><span>${escapeHTML(t("cardsReviewed"))}</span><strong>${progress.reviewed.length}<small> / ${bank.length}</small></strong><span class="progress-track"><i style="width:${bank.length ? (progress.reviewed.length / bank.length) * 100 : 0}%"></i></span></article>
-    <article class="progress-stat"><span>${escapeHTML(t("practiceSessions"))}</span><strong>${practiceSessions.length}</strong><small>${escapeHTML(t("practiceTitle"))}</small></article>
-    <article class="progress-stat"><span>${escapeHTML(t("mockExams"))}</span><strong>${examSessions.length}</strong><small>${escapeHTML(t("bestScore"))}: ${best}%</small></article>`;
+    <article class="progress-stat"><span id="cards-reviewed-label">${escapeHTML(t("cardsReviewed"))}</span><strong>${lessonsReviewed + signsReviewed}<small> / ${bank.length}</small></strong><progress class="progress-track" max="${bank.length || 1}" value="${lessonsReviewed + signsReviewed}" aria-labelledby="cards-reviewed-label"></progress><small>${escapeHTML(t("lessonsReviewed"))} ${lessonsReviewed}/${lessonItems.length} · ${escapeHTML(t("signsReviewed"))} ${signsReviewed}/${signItems.length}</small></article>
+    <article class="progress-stat"><span>${escapeHTML(t("practiceCompleted"))}</span><strong>${completedPractice}</strong></article>
+    <article class="progress-stat"><span>${escapeHTML(t("mockExams"))}</span><strong>${examSessions.length}</strong>${scoredExams.length ? `<small>${escapeHTML(t("bestScore"))}: ${best}%</small>` : ""}</article>`;
   document.querySelector("#topic-progress-list").innerHTML = categories.map((category) => {
     const items = bank.filter((item) => item.category === category);
     const reviewed = items.filter((item) => progress.reviewed.includes(item.id)).length;
-    const percent = items.length ? Math.round((reviewed / items.length) * 100) : 0;
-    return `<div class="topic-progress-row"><strong>${escapeHTML(categoryName(category))}</strong><span>${reviewed}/${items.length}</span><span class="progress-track"><i style="width:${percent}%"></i></span></div>`;
+    return `<div class="topic-progress-row"><strong>${escapeHTML(categoryName(category))}</strong><span>${reviewed}/${items.length}</span><progress class="progress-track" max="${items.length || 1}" value="${reviewed}" aria-label="${escapeHTML(categoryName(category))}"></progress></div>`;
   }).join("");
   const recent = progress.sessions
     .map((session, index) => ({ session, index }))
@@ -1026,7 +1175,7 @@ function renderProgress() {
         <span class="activity-score"><strong>${score}/${total}</strong><small>${percentage}%</small></span>
       </button>`;
     }).join("")
-    : `<p class="activity-empty">${escapeHTML(t("noActivity"))}</p>`;
+    : `<div class="progress-empty"><p class="activity-empty">${escapeHTML(t("noActivity"))}</p><button class="button button-outline" data-action="view" data-target="practice">${escapeHTML(t("progressStart"))}</button></div>`;
 }
 
 function assistantCopy() {
@@ -1053,7 +1202,9 @@ function renderAssistantLabels() {
     fullscreenButton.setAttribute("aria-pressed", String(assistantFullscreen));
   }
   document.querySelector("#assistant-disclaimer").textContent = copy.disclaimer;
-  document.querySelector("#assistant-launcher").setAttribute("aria-label", assistantOpen ? copy.minimize : copy.launcher);
+  const launcher = document.querySelector("#assistant-launcher");
+  launcher.setAttribute("aria-label", assistantOpen ? copy.minimize : copy.launcher);
+  launcher.title = assistantOpen ? copy.minimize : t("askRuta");
   document.querySelectorAll("[data-chat-prompt-index]").forEach((button) => {
     const [label, prompt] = copy.suggestions[Number(button.dataset.chatPromptIndex)];
     button.textContent = label;
@@ -1075,16 +1226,18 @@ function addAssistantMessage(role, text, isWelcome = false) {
   return message;
 }
 
-function setAssistantOpen(open, returnFocus = false, focusInput = true) {
+function setAssistantOpen(open, returnFocus = false) {
   if (!open) setAssistantFullscreen(false);
   assistantOpen = open;
   document.querySelector("#assistant-panel").hidden = !open;
   document.querySelector("#assistant-launcher").setAttribute("aria-expanded", String(open));
-  document.querySelector("#assistant-launcher").setAttribute("aria-label", open ? assistantCopy().minimize : assistantCopy().launcher);
   document.querySelector("#assistant-widget").classList.toggle("is-open", open);
+  renderAssistantLabels();
   if (open) {
-    if (focusInput) document.querySelector("#assistant-input").focus();
+    const focusTarget = desktopLayout.matches && !assistantBusy ? "#assistant-input" : "#assistant-close";
+    document.querySelector(focusTarget).focus();
     document.querySelector("#assistant-messages").scrollTop = document.querySelector("#assistant-messages").scrollHeight;
+    if (assistantHealthState !== "ready" && assistantHealthState !== "checking") checkAssistantAvailability();
   } else if (returnFocus) {
     document.querySelector("#assistant-launcher").focus();
   }
@@ -1093,6 +1246,8 @@ function setAssistantOpen(open, returnFocus = false, focusInput = true) {
 function setAssistantFullscreen(fullscreen) {
   assistantFullscreen = fullscreen;
   document.querySelector("#assistant-panel").classList.toggle("is-fullscreen", fullscreen);
+  document.querySelector(".app-shell").inert = fullscreen;
+  if (!document.querySelector("#sidebar").classList.contains("is-open")) document.querySelector(".skip-link").inert = fullscreen;
   const button = document.querySelector("#assistant-fullscreen");
   if (!button) return;
   const label = fullscreen ? assistantCopy().exitFullscreen : assistantCopy().fullscreen;
@@ -1173,21 +1328,15 @@ async function sendAssistantMessage(text) {
   } finally {
     typing.remove();
     setAssistantBusy(false);
-    document.querySelector("#assistant-input").focus();
+    const focus = document.activeElement;
+    if (assistantOpen && (focus === document.body || focus.id === "assistant-send")) document.querySelector("#assistant-input").focus();
   }
 }
 
 function initializeAssistant() {
   renderAssistantLabels();
   addAssistantMessage("model", assistantCopy().welcome, true);
-  setAssistantOpen(assistantDesktop.matches, false, false);
   checkAssistantAvailability();
-  assistantDesktop.addEventListener("change", (event) => {
-    if (!event.matches && assistantOpen) setAssistantOpen(false);
-  });
-  window.addEventListener("resize", () => {
-    if (!assistantDesktop.matches && assistantOpen) setAssistantOpen(false);
-  });
 }
 
 async function checkAssistantAvailability() {
@@ -1200,15 +1349,14 @@ async function checkAssistantAvailability() {
       ? !health.ollamaAvailable ? "ollamaUnavailable"
         : health.modelInstalled ? "ready" : "modelMissing"
       : "serverUnavailable";
-  } catch (error) {
-    console.error("RUTA chat server health check failed:", error);
+  } catch {
     assistantHealthState = "serverUnavailable";
   }
   renderAssistantLabels();
 }
 
 document.querySelector("#assistant-launcher").addEventListener("click", () => {
-  setAssistantOpen(!assistantOpen);
+  setAssistantOpen(!assistantOpen, true);
 });
 const assistantFullscreenButton = document.querySelector("#assistant-fullscreen");
 if (assistantFullscreenButton) {
@@ -1226,24 +1374,68 @@ document.querySelector("#assistant-suggestions").addEventListener("click", (even
   if (button) sendAssistantMessage(button.dataset.chatPrompt);
 });
 document.addEventListener("keydown", (event) => {
-  if (event.key !== "Escape" || !assistantOpen) return;
-  if (assistantFullscreen) setAssistantFullscreen(false);
-  else setAssistantOpen(false, true);
+  if (event.key !== "Escape" || document.querySelector("#detail-dialog").open) return;
+  if (!desktopNavigation && isNavigationOpen()) {
+    setNavigationOpen(false, true);
+  } else if (assistantFullscreen) {
+    setAssistantFullscreen(false);
+    document.querySelector("#assistant-fullscreen").focus();
+  } else if (assistantOpen && document.querySelector("#assistant-widget").contains(document.activeElement)) {
+    setAssistantOpen(false, true);
+  }
 });
 
 document.querySelectorAll(".nav-link[data-view]").forEach((button) => {
   button.addEventListener("click", () => setView(button.dataset.view));
 });
 
-document.querySelectorAll("[data-action='view']").forEach((button) => {
-  button.addEventListener("click", () => {
-    if (button.dataset.category) {
-      currentCategory = button.dataset.category;
-      renderTopicFilters();
-      renderLessons();
-    }
-    setView(button.dataset.target);
-  });
+document.querySelector(".brand").addEventListener("click", (event) => {
+  event.preventDefault();
+  setView("home");
+});
+
+document.querySelector("#page-content").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-action='view']");
+  if (!button) return;
+  if (button.dataset.target === "learn" && button.dataset.category) {
+    currentCategory = button.dataset.category;
+    document.querySelector("#learn-category").value = currentCategory;
+    document.querySelector("#learn-search").value = "";
+    renderTopicFilters();
+    renderLessons();
+  }
+  setView(button.dataset.target);
+});
+
+document.querySelector("#continue-learning").addEventListener("click", () => {
+  if (!bank.some((item) => progress.reviewed.includes(item.id))) {
+    currentCategory = "all";
+    document.querySelector("#learn-search").value = "";
+    renderTopicFilters();
+    renderLessons();
+    setView("learn");
+    return;
+  }
+  const next = nextLearningCard();
+  if (!next) {
+    setView("progress");
+    return;
+  }
+  const isSign = next.category === "Road signs";
+  if (isSign) {
+    currentSignCategory = "all";
+    document.querySelector("#sign-search").value = "";
+    renderSignCategoryFilters();
+    renderSigns();
+  } else {
+    currentCategory = "all";
+    document.querySelector("#learn-category").value = "all";
+    document.querySelector("#learn-search").value = "";
+    renderTopicFilters();
+    renderLessons();
+  }
+  setView(isSign ? "signs" : "learn");
+  openDetail(next, document.querySelector(`[data-item-id="${CSS.escape(next.id)}"]`));
 });
 
 document.querySelector("#topic-shortcuts").addEventListener("click", (event) => {
@@ -1253,6 +1445,7 @@ document.querySelector("#topic-shortcuts").addEventListener("click", (event) => 
   document.querySelector("#learn-category").value = currentCategory;
   renderTopicFilters();
   renderLessons();
+  document.querySelector('#topic-shortcuts [aria-pressed="true"]').focus();
 });
 
 document.querySelector("#learn-category").addEventListener("change", (event) => {
@@ -1267,25 +1460,53 @@ document.querySelector("#practice-category").addEventListener("change", (event) 
 });
 document.querySelector("#learn-search").addEventListener("input", renderLessons);
 document.querySelector("#sign-search").addEventListener("input", renderSigns);
+document.querySelector("#reset-lesson-filters").addEventListener("click", () => {
+  currentCategory = "all";
+  document.querySelector("#learn-category").value = "all";
+  document.querySelector("#learn-search").value = "";
+  renderTopicFilters();
+  renderLessons();
+  document.querySelector("#learn-search").focus();
+});
+document.querySelector("#reset-sign-filters").addEventListener("click", () => {
+  currentSignCategory = "all";
+  document.querySelector("#sign-search").value = "";
+  renderSignCategoryFilters();
+  renderSigns();
+  document.querySelector("#sign-search").focus();
+});
 document.querySelector("#sign-categories").addEventListener("click", (event) => {
   const button = event.target.closest("[data-sign-category]");
   if (!button) return;
   currentSignCategory = button.dataset.signCategory;
   renderSignCategoryFilters();
   renderSigns();
+  document.querySelector('#sign-categories [aria-pressed="true"]').focus();
 });
 
 document.querySelector("#lesson-grid").addEventListener("click", (event) => {
   const card = event.target.closest("[data-item-id]");
-  if (card) openDetail(bank.find((item) => item.id === card.dataset.itemId));
+  if (card) openDetail(bank.find((item) => item.id === card.dataset.itemId), card);
 });
 document.querySelector("#sign-grid").addEventListener("click", (event) => {
   const card = event.target.closest("[data-item-id]");
-  if (card) openDetail(bank.find((item) => item.id === card.dataset.itemId));
+  if (card) openDetail(bank.find((item) => item.id === card.dataset.itemId), card);
 });
 document.querySelector("#dialog-close").addEventListener("click", closeDetail);
 document.querySelector("#detail-dialog").addEventListener("click", (event) => {
-  if (event.target === event.currentTarget) closeDetail();
+  if (event.target !== event.currentTarget) return;
+  const bounds = event.currentTarget.getBoundingClientRect();
+  if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) closeDetail();
+});
+document.querySelector("#detail-dialog").addEventListener("close", (event) => {
+  event.currentTarget.classList.remove("is-lesson-detail", "is-session-summary");
+  const itemId = detailTrigger?.dataset.itemId;
+  if (currentDetail?.category === "Road signs") renderSigns();
+  else if (currentDetail) renderLessons();
+  if (itemId) document.querySelector(`[data-item-id="${CSS.escape(itemId)}"]`)?.focus();
+  else detailTrigger?.focus();
+  currentDetail = null;
+  detailTrigger = null;
 });
 document.querySelector("#activity-list").addEventListener("click", (event) => {
   const button = event.target.closest("[data-session-index]");
@@ -1296,31 +1517,33 @@ document.querySelector("#activity-list").addEventListener("click", (event) => {
 
 document.querySelector("#language-switch").addEventListener("click", () => {
   language = language === "en" ? "tl" : "en";
+  savePreference(languageStorageKey, language);
   applyTranslations();
 });
 
 document.querySelector("#theme-switch").addEventListener("click", () => {
   darkMode = !darkMode;
   applyTheme();
-  try {
-    localStorage.setItem(themeStorageKey, darkMode ? "dark" : "light");
-  } catch (error) {
-    console.error("Could not save the RUTA theme preference:", error);
-    showToast("Your theme preference could not be saved.");
-  }
+  savePreference(themeStorageKey, darkMode ? "dark" : "light");
 });
 
 document.querySelectorAll("[data-navigation-toggle]").forEach((button) => {
-  button.addEventListener("click", () => setNavigationOpen(!isNavigationOpen()));
+  button.addEventListener("click", () => {
+    const open = !isNavigationOpen();
+    if (desktopNavigation) {
+      desktopExpanded = open;
+      savePreference(navigationStorageKey, open ? "expanded" : "collapsed");
+    }
+    setNavigationOpen(open, true);
+  });
 });
-window.addEventListener("resize", () => {
-  const nextDesktopNavigation = window.matchMedia("(min-width: 761px)").matches;
-  if (nextDesktopNavigation === desktopNavigation) return;
-  desktopNavigation = nextDesktopNavigation;
-  setNavigationOpen(desktopNavigation);
+desktopLayout.addEventListener("change", (event) => {
+  const wasInSidebar = document.querySelector("#sidebar").contains(document.activeElement);
+  desktopNavigation = event.matches;
+  setNavigationOpen(desktopNavigation && desktopExpanded, wasInSidebar);
 });
 document.querySelector("#sidebar-scrim").addEventListener("click", () => {
-  setNavigationOpen(false);
+  setNavigationOpen(false, true);
 });
 
 document.querySelector("#exam-count-options").addEventListener("click", (event) => {
@@ -1334,48 +1557,63 @@ document.querySelector("#start-blitz").addEventListener("click", () => startExam
 document.querySelector("#reset-progress").addEventListener("click", () => {
   if (!window.confirm(t("clearConfirm"))) return;
   progress = { reviewed: [], sessions: [] };
-  saveProgress();
-  renderLessons();
-  renderProgress();
-  showToast(t("resetToast"));
-});
-
-function initialize() {
-  initializeAssistant();
-  setNavigationOpen(desktopNavigation);
-  if (!bank.length) {
-    document.querySelector("#home-title").textContent = t("bankError");
-    console.error("RUTA question bank is missing or empty.");
-    return;
-  }
-  renderPracticeCategories();
-  renderTopicFilters();
+  const saved = saveProgress();
   renderLessons();
   renderSigns();
   renderProgress();
-  updateDashboardProgress();
-  document.querySelector("#learn-category").value = "all";
-  document.querySelector("#learn-total").textContent = `${lessonItems.length} ${t("lesson")}s`;
+  if (saved) showToast(t("resetToast"));
+});
+
+function updateOfflineStatus() {
+  const offlineLabel = document.querySelector("#offline-label");
+  const ready = Boolean(navigator.serviceWorker?.controller);
+  offlineLabel.textContent = t(ready ? "offlineReady" : offlineState);
+  offlineLabel.closest(".offline-card").classList.toggle("is-ready", ready);
+  document.querySelector("#connection-label").textContent = t(navigator.onLine ? "connected" : "disconnected");
+  offlineLabel.closest(".offline-card").dataset.tooltip = `${offlineLabel.textContent} · ${document.querySelector("#connection-label").textContent}`;
+}
+
+function initializeOffline() {
+  window.addEventListener("online", () => {
+    updateOfflineStatus();
+    checkAssistantAvailability();
+  });
+  window.addEventListener("offline", updateOfflineStatus);
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    if (navigator.serviceWorker.controller) {
-      let reloadingForWorkerUpdate = false;
-      navigator.serviceWorker.addEventListener("controllerchange", () => {
-        if (reloadingForWorkerUpdate) return;
-        reloadingForWorkerUpdate = true;
-        location.reload();
-      });
-    }
+    const wasControlled = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      updateOfflineStatus();
+      if (wasControlled) location.reload();
+    });
     navigator.serviceWorker.register("./service-worker.js", { updateViaCache: "none" })
-      .then((registration) => registration.update().catch((error) => {
-        console.error("RUTA app update check failed:", error);
-      }))
-      .catch((error) => {
-        console.error("RUTA offline cache could not be installed:", error);
-        showToast("Offline caching could not be enabled. The app still works while this page is open.");
+      .then((registration) => {
+        registration.installing?.addEventListener("statechange", (event) => {
+          if (event.target.state === "redundant" && !navigator.serviceWorker.controller) {
+            offlineState = "offlineUnavailable";
+            updateOfflineStatus();
+          }
+        });
+      })
+      .catch(() => {
+        offlineState = "offlineUnavailable";
+        updateOfflineStatus();
       });
+    return;
+  }
+  offlineState = "offlineUnavailable";
+  updateOfflineStatus();
+}
+
+function initialize() {
+  setNavigationOpen(desktopNavigation && desktopExpanded);
+  applyTranslations();
+  initializeAssistant();
+  initializeOffline();
+  if (!bank.length) {
+    document.querySelector("#home-title").textContent = t("bankError");
+    console.error("RUTA question bank is missing or empty.");
   }
 }
 
 darkMode = readThemePreference();
-applyTranslations();
 initialize();

@@ -3,35 +3,36 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f3f6fb" />
+    <meta name="theme-color" content="#eff4fa" />
     <meta name="description" content="RUTA is your bilingual, offline-friendly guide to Philippine road signs, traffic rules, and road safety." />
     <title>RUTA — Road Utility for Traffic Awareness</title>
     <link rel="icon" type="image/png" href="pics%20for%20Ruta%20Web%20App/ruta_logo.png" />
     <link rel="manifest" href="manifest.json" />
-    <link rel="stylesheet" href="style.css?v=34" />
+    <link rel="stylesheet" href="style.css?v=35" />
     <script src="question-bank.js" defer></script>
-    <script src="script.js?v=34" defer></script>
+    <script src="script.js?v=35" defer></script>
   </head>
   <body>
+    <a class="skip-link" href="#page-content" data-i18n="skipToContent">Skip to content</a>
     <div class="app-shell">
-      <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+      <aside class="sidebar" id="sidebar" aria-label="Main navigation" data-i18n-label="navigation">
         <div class="sidebar-heading">
-          <a class="brand" href="#home" aria-label="RUTA home">
-            <img class="brand-logo" src="pics%20for%20Ruta%20Web%20App/ruta_logo.png" alt="" />
+          <a class="brand" href="#home" aria-label="RUTA home" data-i18n-label="brandHome">
+            <img class="brand-logo" src="pics%20for%20Ruta%20Web%20App/ruta_logo.png" alt="" width="40" height="40" />
             <span>RUTA<span class="brand-period">.</span></span>
           </a>
           <button class="icon-button sidebar-menu-button" id="sidebar-menu-button" data-navigation-toggle type="button" aria-label="Hide navigation" aria-expanded="true" aria-controls="sidebar">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
+            <svg class="sidebar-drawer-icon" viewBox="0 0 24 24" aria-hidden="true">
               <path class="menu-line menu-line--top" d="M4 7h16"/>
               <path class="menu-line menu-line--middle" d="M4 12h16"/>
               <path class="menu-line menu-line--bottom" d="M4 17h16"/>
             </svg>
+            <svg class="sidebar-rail-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 5v14m6-10-3 3 3 3"/></svg>
           </button>
         </div>
 
-        <div class="sidebar-caption">LEARN TO SHARE THE ROAD</div>
-        <nav class="nav-list" aria-label="Learning sections">
-          <button class="nav-link is-active" data-view="home">
+        <nav class="nav-list" aria-label="Learning sections" data-i18n-label="learningSections">
+          <button class="nav-link is-active" data-view="home" aria-current="page">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg><span data-i18n="navHome">Home</span>
           </button>
           <button class="nav-link" data-view="learn">
@@ -44,7 +45,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h12M8 12h12M8 19h12M4 5h.01M4 12h.01M4 19h.01"/><path d="m3 11 1 1 2-2"/></svg><span data-i18n="navPractice">Scenario practice</span>
           </button>
           <button class="nav-link" data-view="exam">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-i18n="navExam">Mock exam</span><span class="nav-badge">60</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-i18n="navExam">Mock exam</span>
           </button>
           <button class="nav-link" data-view="progress">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16"/><path d="m7 15 4-4 3 2 5-6"/></svg><span data-i18n="navProgress">My progress</span>
@@ -52,22 +53,20 @@
         </nav>
 
         <div class="sidebar-bottom">
-          <div class="offline-card">
+          <div class="offline-card" role="status">
             <span class="offline-icon" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M3 7a11 11 0 0 1 14 0M5.5 10a7 7 0 0 1 9 0M8 13a3 3 0 0 1 4 0m-2 3h.01"/></svg></span>
-            <span><strong data-i18n="offlineReady">Ready offline</strong><small data-i18n="offlineDesc">Your road guide, anywhere.</small></span>
-            <i aria-hidden="true"></i>
+            <span class="offline-copy"><strong id="offline-label">Checking offline access</strong><small id="connection-label"></small></span>
           </div>
-          <button class="language-switch" id="language-switch" aria-label="Switch language to Filipino"><span class="language-globe">文</span><span data-i18n="languageLabel">Language</span><strong id="language-value">English</strong><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg></button>
+          <button class="language-switch" id="language-switch" type="button" aria-label="Switch language to Filipino"><svg class="utility-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><ellipse cx="10" cy="10" rx="3" ry="7"/><path d="M3 10h14"/></svg><span data-i18n="languageLabel">Language</span><strong id="language-value">English</strong></button>
           <button class="theme-switch" id="theme-switch" type="button" aria-pressed="false">
             <svg class="theme-icon theme-icon-moon" viewBox="0 0 20 20" aria-hidden="true"><path d="M16.4 12.8A7.3 7.3 0 0 1 7.2 3.6a7.5 7.5 0 1 0 9.2 9.2Z"/></svg>
             <svg class="theme-icon theme-icon-sun" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.2"/><path d="M10 1.8v2m0 12.4v2m8.2-8.2h-2m-12.4 0h-2m14-5.8-1.4 1.4m-8.8 8.8-1.4 1.4m11.6 0-1.4-1.4m-8.8-8.8L4.2 4.2"/></svg>
             <span data-i18n="darkMode">Dark mode</span><strong id="theme-value">Off</strong>
           </button>
-          <div class="sidebar-footer">RUTA <span>·</span> ROAD UTILITY FOR TRAFFIC AWARENESS</div>
         </div>
       </aside>
 
-      <button class="sidebar-scrim" id="sidebar-scrim" aria-label="Close navigation"></button>
+      <div class="sidebar-scrim" id="sidebar-scrim" aria-hidden="true"></div>
 
       <main class="main-content">
         <header class="topbar">
@@ -78,21 +77,20 @@
               <path class="menu-line menu-line--bottom" d="M4 17h16"/>
             </svg>
           </button>
-          <div class="breadcrumb"><span data-i18n="breadcrumb">Road awareness</span><span>/</span><strong id="breadcrumb-current">Home</strong></div>
+          <div class="breadcrumb"><span data-i18n="breadcrumb">Road awareness</span><span aria-hidden="true">/</span><strong id="breadcrumb-current">Home</strong></div>
         </header>
 
-        <div class="page-content">
+        <div class="page-content" id="page-content" tabindex="-1">
           <section class="view is-visible" id="view-home" aria-labelledby="home-title">
             <div class="hero">
               <div class="hero-copy">
-                <span class="eyebrow"><span class="eyebrow-dot"></span><span data-i18n="heroEyebrow">YOUR EVERYDAY ROAD-SAFETY GUIDE</span></span>
+                <span class="eyebrow" data-i18n="heroEyebrow">YOUR EVERYDAY ROAD-SAFETY GUIDE</span>
                 <h1 id="home-title"><span data-i18n="heroTitle">Know the road.<br/>Make it safer.</span></h1>
                 <p data-i18n="heroDescription">A pocket guide to Philippine traffic rules, road signs, and safer journeys — in English and Filipino.</p>
                 <div class="hero-actions">
-                  <button class="button button-primary" data-action="view" data-target="learn"><span data-i18n="startLearning">Start learning</span><span aria-hidden="true">→</span></button>
+                  <button class="button button-primary" data-action="view" data-target="learn" data-category="all"><span data-i18n="startLearning">Start learning</span><span aria-hidden="true">→</span></button>
                   <button class="button button-light" data-action="view" data-target="practice"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4.5 15 10l-8 5.5v-11Z"/></svg><span data-i18n="tryScenario">Try a scenario</span></button>
                 </div>
-                <div class="hero-note"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5 16 5v4.7c0 3.5-2.5 6.3-6 7.8-3.5-1.5-6-4.3-6-7.8V5l6-2.5Z"/><path d="m7.5 9.8 1.7 1.7 3.4-3.6"/></svg><span data-i18n="heroNote">Built for everyday awareness, not just exam day.</span></div>
               </div>
               <div class="hero-art" aria-hidden="true">
                 <img src="road%20signs%20bg.png" alt="" />
@@ -100,15 +98,15 @@
             </div>
 
             <div class="section-intro">
-              <div><span class="section-kicker" data-i18n="exploreKicker">EXPLORE RUTA</span><h2 data-i18n="exploreTitle">Your guide to the road</h2></div>
-              <span class="section-aside" id="knowledge-count">71 learning cards</span>
+              <h2 data-i18n="exploreKicker">Explore RUTA</h2>
+              <span class="section-aside" id="knowledge-count"></span>
             </div>
             <div class="feature-grid">
               <button class="feature-card feature-signs" data-action="view" data-target="signs">
                 <span class="feature-symbol"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m16 3 11 6v14l-11 6-11-6V9l11-6Z"/><path d="M10 16h12"/></svg></span>
                 <span class="feature-title" data-i18n="signCardTitle">Road sign library</span><span class="feature-description" data-i18n="signCardDesc">Recognize signs and understand what they mean.</span><span class="feature-footer"><span id="sign-count">17 signs</span><b aria-hidden="true">↗</b></span>
               </button>
-              <button class="feature-card feature-rules" data-action="view" data-target="learn">
+              <button class="feature-card feature-rules" data-action="view" data-target="learn" data-category="all">
                 <span class="feature-symbol"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 7h20v18H6zM11 12h10m-10 5h10m-10 5h6"/></svg></span>
                 <span class="feature-title" data-i18n="ruleCardTitle">Rules &amp; road etiquette</span><span class="feature-description" data-i18n="ruleCardDesc">Practical lessons for sharing the road safely.</span><span class="feature-footer"><span id="lesson-count">54 lessons</span><b aria-hidden="true">↗</b></span>
               </button>
@@ -123,37 +121,38 @@
             </div>
             <section class="continue-card">
               <div class="continue-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v12M5 14h14M8 9h.01M16 9h.01"/></svg></div>
-              <div class="continue-copy"><span class="section-kicker" data-i18n="keepGoing">KEEP GOING</span><strong id="continue-title" data-i18n="welcomeProgress">Your learning journey starts here.</strong><span id="continue-subtitle" data-i18n="welcomeProgressSub">Explore a topic to build your road-safety knowledge.</span></div>
-              <div class="continue-progress"><span id="progress-label">0% <span data-i18n="reviewed">reviewed</span></span><span class="progress-track"><i id="progress-bar"></i></span></div>
-              <button class="button button-outline" data-action="view" data-target="progress"><span data-i18n="viewProgress">View progress</span><span aria-hidden="true">→</span></button>
+              <div class="continue-copy"><h2 id="continue-title" data-i18n="welcomeProgress">Your learning journey starts here.</h2><span id="continue-subtitle" data-i18n="welcomeProgressSub">Explore a topic to build your road-safety knowledge.</span></div>
+              <div class="continue-progress" id="continue-progress" hidden><span id="progress-label"></span><progress class="progress-track" id="progress-bar" aria-labelledby="progress-label" max="100" value="0"></progress></div>
+              <button class="button button-outline" id="continue-learning" type="button" data-i18n="startLearning">Start learning</button>
             </section>
             <div class="home-bottom"><span data-i18n="disclaimer">For education and awareness only. Always follow current official guidance and local traffic instructions.</span><button data-action="view" data-target="exam" data-i18n="examLink">Prepare with a mock exam →</button></div>
           </section>
 
           <section class="view" id="view-learn" aria-labelledby="learn-title">
-            <div class="page-heading"><div><span class="section-kicker" data-i18n="learnKicker">LEARN AT YOUR OWN PACE</span><h1 id="learn-title" data-i18n="learnTitle">Study guide</h1><p data-i18n="learnDescription">Browse practical rules, road etiquette, and important traffic laws.</p></div><span class="count-pill" id="learn-total">54 lessons</span></div>
+            <div class="page-heading"><div><h1 id="learn-title" data-i18n="learnTitle">Study guide</h1><p data-i18n="learnDescription">Browse practical rules, road etiquette, and important traffic laws.</p></div><span class="count-pill" id="learn-total" role="status"></span></div>
             <div class="filter-toolbar">
-              <label class="search-box"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg><input id="learn-search" type="search" placeholder="Search lessons..." data-i18n-placeholder="searchLessons" aria-label="Search lessons"/></label>
+              <label class="search-box"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg><input id="learn-search" type="search" placeholder="Search lessons..." data-i18n-placeholder="searchLessons" aria-label="Search lessons" data-i18n-label="searchLessonsLabel"/></label>
               <div class="filter-select-wrap"><label class="sr-only" for="learn-category" data-i18n="filterCategory">Filter by topic</label><select id="learn-category"></select></div>
             </div>
-            <div class="topic-shortcuts" id="topic-shortcuts" aria-label="Study categories"></div>
+            <div class="topic-shortcuts" id="topic-shortcuts" role="group" aria-label="Study categories" data-i18n-label="filterCategory"></div>
             <div class="lesson-grid" id="lesson-grid"></div>
-            <p class="empty-state" id="learn-empty" hidden data-i18n="noResults">No lessons match your search.</p>
+            <div class="empty-state" id="learn-empty" hidden><p data-i18n="noLessons">No lessons match these filters.</p><button class="button button-outline" id="reset-lesson-filters" type="button" data-i18n="clearFilters">Clear filters</button></div>
           </section>
 
           <section class="view" id="view-signs" aria-labelledby="signs-title">
-            <div class="page-heading"><div><span class="section-kicker" data-i18n="signsKicker">KNOW WHAT THE ROAD IS TELLING YOU</span><h1 id="signs-title" data-i18n="signsTitle">Road sign library</h1><p data-i18n="signsDescription">A visual reference for Philippine road signs, markings, and signals.</p></div><span class="count-pill" id="signs-total">17 signs</span></div>
+            <div class="page-heading"><div><h1 id="signs-title" data-i18n="signsTitle">Road sign library</h1><p data-i18n="signsDescription">A visual reference for Philippine road signs, markings, and signals.</p></div><span class="count-pill" id="signs-total" role="status"></span></div>
             <div class="filter-toolbar">
-              <label class="search-box"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg><input id="sign-search" type="search" placeholder="Search road signs..." data-i18n-placeholder="searchSigns" aria-label="Search road signs"/></label>
-              <div class="category-pills" id="sign-categories" aria-label="Sign categories"></div>
+              <label class="search-box"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg><input id="sign-search" type="search" placeholder="Search road signs..." data-i18n-placeholder="searchSigns" aria-label="Search road signs" data-i18n-label="searchSignsLabel"/></label>
+              <div class="category-pills" id="sign-categories" role="group" aria-label="Sign categories" data-i18n-label="signCategories"></div>
+              <button class="button button-outline" id="reset-sign-filters" type="button" data-i18n="clearFilters" hidden>Clear filters</button>
             </div>
             <div class="sign-grid" id="sign-grid"></div>
-            <p class="empty-state" id="sign-empty" hidden data-i18n="noResults">No signs match your search.</p>
+            <div class="empty-state" id="sign-empty" hidden><p data-i18n="noSigns">No road signs match these filters.</p></div>
           </section>
 
           <section class="view" id="view-practice" aria-labelledby="practice-title">
-            <div class="page-heading"><div><span class="section-kicker" data-i18n="practiceKicker">PRACTICE BY TOPIC</span><h1 id="practice-title" data-i18n="practiceTitle">Scenario practice</h1><p data-i18n="practiceDescription">Choose a lesson and answer one question at a time. See the correct answer and explanation right away.</p></div><span class="count-pill" data-i18n="noTimer">No timer · Learn as you go</span></div>
-            <div class="practice-filter"><label for="practice-category" data-i18n="practiceTopic">Choose a lesson</label><div class="filter-select-wrap"><select id="practice-category" aria-label="Choose a lesson"></select></div></div>
+            <div class="page-heading"><div><h1 id="practice-title" data-i18n="practiceTitle">Scenario practice</h1><p data-i18n="practiceDescription">Choose a lesson and answer one question at a time. See the correct answer and explanation right away.</p></div><span class="count-pill" data-i18n="noTimer">Untimed practice</span></div>
+            <div class="practice-filter"><label for="practice-category" data-i18n="practiceTopic">Choose a lesson</label><div class="filter-select-wrap"><select id="practice-category"></select></div></div>
             <div class="practice-layout">
               <div class="practice-card" id="practice-card"></div>
               <aside class="practice-aside"><div class="aside-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.3 5.1 5.6.7-4.1 3.9 1.1 5.5-4.9-2.8-4.9 2.8 1.1-5.5-4.1-3.9 5.6-.7L12 3Z"/></svg></div><span class="section-kicker" data-i18n="practiceTipKicker">A LITTLE PRACTICE GOES A LONG WAY</span><h2 data-i18n="practiceTipTitle">Understand the why.</h2><p data-i18n="practiceTipDesc">Each answer includes an explanation and a learning note, so you can understand the rule behind the choice.</p><div class="practice-stat"><span data-i18n="scenarioCountLabel">Questions in this topic</span><strong id="scenario-count">0</strong></div><button class="text-button" data-action="view" data-target="learn"><span data-i18n="reviewTopics">Review study topics</span><span aria-hidden="true">→</span></button></aside>
@@ -161,12 +160,13 @@
           </section>
 
           <section class="view" id="view-exam" aria-labelledby="exam-title">
-            <div class="page-heading"><div><span class="section-kicker" data-i18n="examKicker">TAKE YOUR TIME, THEN TEST YOURSELF</span><h1 id="exam-title" data-i18n="examTitle">Mock exam</h1><p data-i18n="examDescription">Choose an exam format and the number of questions you'd like to answer.</p></div></div>
+            <div class="page-heading"><div><h1 id="exam-title" data-i18n="examTitle">Mock exam</h1><p data-i18n="examDescription">Choose an exam format and the number of questions you'd like to answer.</p></div></div>
             <div class="exam-intro" id="exam-intro">
-              <div class="exam-illustration" aria-hidden="true"><span class="exam-circle"><svg viewBox="0 0 64 64"><path d="M19 11h26a4 4 0 0 1 4 4v38H15V15a4 4 0 0 1 4-4Z" fill="white"/><path d="M23 23h18M23 31h18M23 39h11" stroke="#2868dd" stroke-width="2" stroke-linecap="round"/><circle cx="43" cy="43" r="10" fill="#61c69a"/><path d="m39 43 3 3 5-6" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
-              <div class="exam-intro-copy">
-                <span class="section-kicker" data-i18n="readyCheck">READY WHEN YOU ARE</span>
+              <div class="exam-intro-heading">
+                <span class="exam-illustration" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6m-6 4h6m-6 4h3"/></svg></span>
                 <h2 data-i18n="examReadyTitle">Choose your exam format.</h2>
+              </div>
+              <div class="exam-intro-copy">
                 <p data-i18n="examReadyDesc">Questions are drawn from all five RUTA study topics and shuffled each time. Double-click an answer or use Next to move on. Review your answers after submitting.</p>
                 <div class="exam-count-picker">
                   <strong id="exam-count-label" data-i18n="questionCountLabel">Number of questions</strong>
@@ -179,7 +179,6 @@
                 </div>
                 <div class="exam-mode-cards">
                   <article class="exam-mode-card">
-                    <span class="exam-card-kicker" data-i18n="mockModeKicker">MOCK EXAM</span>
                     <h3 data-i18n="mockModeTitle">Mock Exam</h3>
                     <p class="exam-mode-description" data-i18n="mockModeDescription">A 60-minute overall timer gives you time to answer and review before submitting.</p>
                     <div class="exam-mode-facts"><strong class="exam-count-value">60</strong><span data-i18n="questions">questions</span></div>
@@ -203,7 +202,7 @@
           </section>
 
           <section class="view" id="view-progress" aria-labelledby="progress-title">
-            <div class="page-heading"><div><span class="section-kicker" data-i18n="progressKicker">YOUR ROAD-SAFETY JOURNEY</span><h1 id="progress-title" data-i18n="progressTitle">My progress</h1><p data-i18n="progressDescription">A little learning today can make a difference on the road tomorrow.</p></div><button class="button button-outline" id="reset-progress" data-i18n="resetProgress">Reset progress</button></div>
+            <div class="page-heading"><div><h1 id="progress-title" data-i18n="progressTitle">My progress</h1><p data-i18n="progressDescription">See what you’ve reviewed and revisit your practice and exam results.</p></div><button class="button button-outline" id="reset-progress" data-i18n="resetProgress">Reset progress</button></div>
             <div class="progress-overview" id="progress-overview"></div>
             <div class="progress-lower"><section class="progress-panel"><div class="section-heading"><div><span class="section-kicker" data-i18n="byTopic">BY TOPIC</span><h2 data-i18n="topicProgress">Topic progress</h2></div></div><div id="topic-progress-list"></div></section><section class="progress-panel"><div class="section-heading"><div><span class="section-kicker" data-i18n="recentActivity">RECENT ACTIVITY</span><h2 data-i18n="activityTitle">Learning history</h2></div></div><div id="activity-list"></div></section></div>
           </section>
@@ -211,7 +210,7 @@
       </main>
     </div>
 
-    <aside class="assistant-widget" id="assistant-widget" aria-label="RUTA learning assistant">
+    <aside class="assistant-widget" id="assistant-widget" aria-label="RUTA learning assistant" aria-labelledby="assistant-title">
       <section class="assistant-panel" id="assistant-panel" aria-labelledby="assistant-title" hidden>
         <header class="assistant-header">
           <span class="assistant-avatar" aria-hidden="true">R</span>
@@ -242,11 +241,12 @@
       <button class="assistant-launcher" id="assistant-launcher" type="button" aria-controls="assistant-panel" aria-expanded="false" aria-label="Open RUTA learning assistant">
         <svg class="assistant-launch-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2 1-4.2A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></svg>
         <svg class="assistant-close-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        <span class="assistant-launch-label" data-i18n="askRuta">Ask RUTA</span>
       </button>
     </aside>
 
     <dialog class="detail-dialog" id="detail-dialog" aria-labelledby="detail-title">
-      <button class="dialog-close" id="dialog-close" aria-label="Close details">×</button>
+      <button class="dialog-close" id="dialog-close" type="button" aria-label="Close details" data-i18n-label="closeDetails" autofocus>×</button>
       <div id="detail-content"></div>
     </dialog>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
