@@ -26,7 +26,7 @@
         "title":  "Yellow / Amber Signal",
         "image":  "ic_yellow_signal.png",
         "english":  "A yellow or amber signal indicates that the red signal is about to appear. Prepare to stop.",
-        "filipino":  "Ang dilaw o amber na ilaw ay senyales na malapit nang lumabas ang pulang ilaw. Maghanda nang huminto.",
+        "filipino":  "Ang dilaw o amber na ilaw ay seny ales na malapit nang lumabas ang pulang ilaw. Maghanda nang huminto.",
         "note":  "Proceeding through an intersection after the signal has already turned red may still be flagged as a signal violation."
     },
     {

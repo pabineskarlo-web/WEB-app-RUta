@@ -8,9 +8,9 @@
     <title>RUTA — Road Utility for Traffic Awareness</title>
     <link rel="icon" type="image/png" href="pics%20for%20Ruta%20Web%20App/ruta_logo.png" />
     <link rel="manifest" href="manifest.json" />
-    <link rel="stylesheet" href="style.css?v=35" />
+    <link rel="stylesheet" href="style.css?v=40" />
     <script src="question-bank.js" defer></script>
-    <script src="script.js?v=35" defer></script>
+    <script src="script.js?v=40" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#page-content" data-i18n="skipToContent">Skip to content</a>
@@ -81,7 +81,7 @@
         </header>
 
         <div class="page-content" id="page-content" tabindex="-1">
-          <section class="view is-visible" id="view-home" aria-labelledby="home-title">
+          <section class="view is-visible is-revealing" id="view-home" aria-labelledby="home-title">
             <div class="hero">
               <div class="hero-copy">
                 <span class="eyebrow" data-i18n="heroEyebrow">YOUR EVERYDAY ROAD-SAFETY GUIDE</span>
@@ -248,6 +248,17 @@
     <dialog class="detail-dialog" id="detail-dialog" aria-labelledby="detail-title">
       <button class="dialog-close" id="dialog-close" type="button" aria-label="Close details" data-i18n-label="closeDetails" autofocus>×</button>
       <div id="detail-content"></div>
+    </dialog>
+    <dialog class="confirm-dialog" id="stop-exam-dialog" aria-labelledby="stop-exam-title" aria-describedby="stop-exam-message">
+      <div class="confirm-dialog-icon" aria-hidden="true">!</div>
+      <div class="confirm-dialog-copy">
+        <h2 id="stop-exam-title" data-i18n="stopExamTitle">Stop this exam?</h2>
+        <p id="stop-exam-message" data-i18n="stopExamMessage">Your answers will be discarded, and no score will be saved.</p>
+      </div>
+      <form class="confirm-dialog-actions">
+        <button class="button button-outline" id="keep-exam" type="button" autofocus data-i18n="keepExam">Keep exam</button>
+        <button class="button confirm-dialog-stop" id="confirm-stop-exam" type="button" data-i18n="confirmStopExam">Yes, stop exam</button>
+      </form>
     </dialog>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </body>

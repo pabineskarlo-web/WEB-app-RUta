@@ -101,7 +101,7 @@ const translations = {
     practiceCardTitle: "Practice by lesson", practiceCardDesc: "Answer lesson-based questions and get feedback right away.", quickPractice: "Quick practice",
     keepGoing: "KEEP GOING", welcomeProgress: "Your learning journey starts here.", welcomeProgressSub: "Explore a topic to build your road-safety knowledge.",
     reviewed: "reviewed", viewProgress: "View progress", disclaimer: "For education and awareness only. Always follow current official guidance and local traffic instructions.", examLink: "Prepare with a mock exam →",
-    darkMode: "Dark mode", themeOn: "On", themeOff: "Off", stopExam: "Stop exam", stopExamConfirm: "Stop this exam now? Your answers will be discarded and no score will be saved.", examStopped: "Exam stopped. Your score was not saved.",
+    darkMode: "Dark mode", lightMode: "Light mode", themeOn: "On", themeOff: "Off", stopExam: "Stop exam", stopExamTitle: "Stop this exam?", stopExamMessage: "Your answers will be discarded, and no score will be saved.", keepExam: "Keep exam", confirmStopExam: "Yes, stop exam", examStopped: "Exam stopped. Your score was not saved.",
     learnKicker: "LEARN AT YOUR OWN PACE", learnTitle: "Study guide", learnDescription: "Browse practical rules, road etiquette, and important traffic laws.",
     searchLessons: "Search lessons...", filterCategory: "Filter by topic", allTopics: "All topics", noResults: "No items match your search.",
     signsKicker: "KNOW WHAT THE ROAD IS TELLING YOU", signsTitle: "Road sign library", signsDescription: "A visual reference for Philippine road signs, markings, and signals.",
@@ -166,7 +166,7 @@ const translations = {
     practiceCardTitle: "Magsanay ayon sa aralin", practiceCardDesc: "Sumagot ng mga tanong sa aralin at makita agad ang paliwanag.", quickPractice: "Maikling pagsasanay",
     keepGoing: "IPAGPATULOY", welcomeProgress: "Dito nagsisimula ang pagkatuto mo.", welcomeProgressSub: "Pumili ng paksa upang mapalawak ang kaalaman sa kaligtasan.",
     reviewed: "narepaso", viewProgress: "Tingnan ang progreso", disclaimer: "Para sa edukasyon at kaalaman lamang. Laging sundin ang opisyal na gabay at lokal na tagubilin sa trapiko.", examLink: "Maghanda sa pagsusulit →",
-    darkMode: "Dark mode", themeOn: "Naka-on", themeOff: "Naka-off", stopExam: "Ihinto ang pagsusulit", stopExamConfirm: "Ihihinto na ba ang pagsusulit? Mabubura ang mga sagot at hindi mase-save ang iskor.", examStopped: "Itinigil ang pagsusulit. Hindi na-save ang iskor.",
+    darkMode: "Dark mode", lightMode: "Light mode", themeOn: "Naka-on", themeOff: "Naka-off", stopExam: "Ihinto ang pagsusulit", stopExamTitle: "Ihihinto ang pagsusulit?", stopExamMessage: "Mabubura ang mga sagot at hindi mase-save ang iskor.", keepExam: "Ipagpatuloy ang pagsusulit", confirmStopExam: "Oo, ihinto", examStopped: "Itinigil ang pagsusulit. Hindi na-save ang iskor.",
     learnKicker: "MATUTO SA SARILI MONG BILIS", learnTitle: "Gabay sa pag-aaral", learnDescription: "Tuklasin ang mga tuntunin, wastong asal sa kalsada, at mahahalagang batas-trapiko.",
     searchLessons: "Maghanap ng aralin...", filterCategory: "Salain ayon sa paksa", allTopics: "Lahat ng paksa", noResults: "Walang katugmang resulta.",
     signsKicker: "UNAWAIN ANG MGA SENYAS SA KALSADA", signsTitle: "Aklatan ng mga senyas", signsDescription: "Biswal na sanggunian sa mga senyas, marka, at ilaw-trapiko sa Pilipinas.",
@@ -274,7 +274,9 @@ function savePreference(key, value) {
 
 function applyTheme() {
   document.documentElement.dataset.theme = darkMode ? "dark" : "light";
-  document.querySelector("#theme-switch").setAttribute("aria-pressed", String(darkMode));
+  const themeSwitch = document.querySelector("#theme-switch");
+  themeSwitch.setAttribute("aria-pressed", String(darkMode));
+  themeSwitch.dataset.tooltip = t(darkMode ? "lightMode" : "darkMode");
   document.querySelector("#theme-value").textContent = t(darkMode ? "themeOn" : "themeOff");
   document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue("--page").trim();
 }
@@ -434,7 +436,6 @@ function applyTranslations() {
   const languageSwitch = document.querySelector("#language-switch");
   languageSwitch.setAttribute("aria-label", t("nextLanguage"));
   languageSwitch.dataset.tooltip = t("nextLanguage");
-  document.querySelector("#theme-switch").dataset.tooltip = t("darkMode");
   document.querySelectorAll(".nav-link[data-view]").forEach((button) => {
     const label = viewLabels[button.dataset.view][language];
     button.setAttribute("aria-label", label);
@@ -516,6 +517,12 @@ function focusHeading(heading) {
 function setView(view) {
   const section = document.getElementById(`view-${view}`);
   if (!section) return;
+  const homeView = document.querySelector("#view-home");
+  homeView.classList.remove("is-revealing");
+  if (view === "home") {
+    void homeView.offsetWidth;
+    homeView.classList.add("is-revealing");
+  }
   currentView = view;
   document.querySelectorAll(".view").forEach((section) => section.classList.toggle("is-visible", section.id === `view-${view}`));
   document.querySelectorAll(".nav-link[data-view]").forEach((button) => {
@@ -1026,7 +1033,13 @@ function renderExamQuestion() {
     renderExamQuestion();
     focusHeading(document.querySelector(".exam-question"));
   });
-  document.querySelector("#exam-stop").addEventListener("click", stopExam);
+  document.querySelector("#exam-stop").addEventListener("click", () => {
+    if (!examState || examState.finished) return;
+    const dialog = document.querySelector("#stop-exam-dialog");
+    dialog.classList.remove("is-closing");
+    dialog.returnValue = "";
+    dialog.showModal();
+  });
   const nextButton = document.querySelector("#exam-next");
   if (nextButton) nextButton.addEventListener("click", advanceExamQuestion);
   const submitButton = document.querySelector("#exam-submit");
@@ -1045,12 +1058,37 @@ function advanceExamQuestion() {
 }
 
 function stopExam() {
-  if (!examState || examState.finished || !window.confirm(t("stopExamConfirm"))) return;
+  if (!examState || examState.finished) return;
   window.clearInterval(examState.timer);
   examState.finished = true;
   resetExamView();
   showToast(t("examStopped"));
 }
+
+function closeStopExamDialog(shouldStopExam) {
+  const dialog = document.querySelector("#stop-exam-dialog");
+  if (!dialog.open || dialog.classList.contains("is-closing")) return;
+  dialog.returnValue = shouldStopExam ? "confirm" : "cancel";
+  const finishClose = (event) => {
+    if (event.target !== dialog || event.animationName !== "confirm-dialog-out") return;
+    dialog.removeEventListener("animationend", finishClose);
+    dialog.classList.remove("is-closing");
+    dialog.close(dialog.returnValue);
+  };
+  dialog.addEventListener("animationend", finishClose);
+  dialog.classList.add("is-closing");
+}
+
+const stopExamDialog = document.querySelector("#stop-exam-dialog");
+stopExamDialog.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  closeStopExamDialog(false);
+});
+document.querySelector("#keep-exam").addEventListener("click", () => closeStopExamDialog(false));
+document.querySelector("#confirm-stop-exam").addEventListener("click", () => closeStopExamDialog(true));
+stopExamDialog.addEventListener("close", (event) => {
+  if (event.currentTarget.returnValue === "confirm") stopExam();
+});
 
 function finishExam(timeUp) {
   if (!examState || examState.finished) return;
