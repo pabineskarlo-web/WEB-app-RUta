@@ -96,6 +96,7 @@ const translations = {
     searchLessonsLabel: "Search lessons", searchSignsLabel: "Search road signs", signCategories: "Sign categories",
     noLessons: "No lessons match these filters.", noSigns: "No road signs match these filters.", clearFilters: "Clear filters",
     closeDetails: "Close details", contentLanguage: "Content language", previousLesson: "Previous lesson", nextLesson: "Next lesson",
+    previousSign: "Previous sign", nextSign: "Next sign",
     continueLearning: "Continue learning", nextUp: "Next up", allCardsReviewed: "You've reviewed every learning card.",
     practiceNextStep: "Try a scenario or review your assessment history.", progressSaveError: "Progress could not be saved in this browser.",
     progressStart: "Start a practice session", lessonsReviewed: "Lessons reviewed", signsReviewed: "Road signs reviewed", practiceCompleted: "Completed practice sessions",
@@ -145,6 +146,8 @@ const translations = {
     reviewedItemsSelectionHint: "Select cards to unmark them.", reviewedItemsSelectedCount: "{count} selected",
     reviewedItemsNoItems: "You haven't reviewed any cards yet.",
     reviewedItemsNoMatch: "No reviewed cards match these filters.", reviewedItemsConfirm: "Unmark {count} selected cards?",
+    reviewedItemsConfirmDescription: "The reviewed status will be removed from these selected cards.",
+    reviewedItemsCancel: "Cancel", reviewedItemsUnmarkAction: "Unmark cards",
     reviewedItemsMore: "...and {count} more", reviewedItemsUnmarked: "Selected cards were unmarked.",
     openReviewedItems: "Open reviewed cards ({count})",
     noActivity: "Your learning activity will appear here.", clearConfirm: "Reset all saved RUTA progress on this device?",
@@ -170,6 +173,7 @@ const translations = {
     searchLessonsLabel: "Maghanap ng aralin", searchSignsLabel: "Maghanap ng karatula", signCategories: "Mga uri ng karatula",
     noLessons: "Walang araling tumutugma sa mga salaan.", noSigns: "Walang karatulang tumutugma sa mga salaan.", clearFilters: "Alisin ang mga salaan",
     closeDetails: "Isara ang detalye", contentLanguage: "Wika ng nilalaman", previousLesson: "Nakaraang aralin", nextLesson: "Susunod na aralin",
+    previousSign: "Nakaraang senyas", nextSign: "Susunod na senyas",
     continueLearning: "Ipagpatuloy ang pag-aaral", nextUp: "Susunod", allCardsReviewed: "Nirepaso mo na ang lahat ng kard ng kaalaman.",
     practiceNextStep: "Subukan ang isang sitwasyon o balikan ang mga resulta mo.", progressSaveError: "Hindi nai-save ang progreso sa browser na ito.",
     progressStart: "Magsimula ng pagsasanay", lessonsReviewed: "Mga araling nirepaso", signsReviewed: "Mga karatulang nirepaso", practiceCompleted: "Mga natapos na pagsasanay",
@@ -219,6 +223,8 @@ const translations = {
     reviewedItemsSelectionHint: "Pumili ng mga kard upang alisin ang markang nirepaso.", reviewedItemsSelectedCount: "{count} napili",
     reviewedItemsNoItems: "Wala ka pang nirepasong kard.",
     reviewedItemsNoMatch: "Walang nirepasong kard na tumutugma sa mga salaan.", reviewedItemsConfirm: "Alisin ang markang nirepaso sa {count} napiling kard?",
+    reviewedItemsConfirmDescription: "Aalisin ang markang nirepaso sa mga napiling kard na ito.",
+    reviewedItemsCancel: "Kanselahin", reviewedItemsUnmarkAction: "Alisin ang marka",
     reviewedItemsMore: "...at {count} pa", reviewedItemsUnmarked: "Inalis ang marka sa mga napiling kard.",
     openReviewedItems: "Buksan ang mga nirepasong kard ({count})",
     noActivity: "Lalabas dito ang mga aktibidad mo sa pag-aaral.", clearConfirm: "I-reset ang lahat ng progreso sa RUTA sa device na ito?",
@@ -264,7 +270,9 @@ let reviewedItemsTrigger = null;
 let reviewedItemsFilter = "all";
 let reviewedSelectionMode = false;
 const selectedReviewedItems = new Set();
+let pendingReviewedUnmarkIds = [];
 let visibleLessons = [];
+let visibleSigns = [];
 let detailLanguage = "en";
 let toastTimer;
 let practiceState = null;
@@ -584,6 +592,50 @@ function renderPracticeCategories() {
   filter.innerHTML = `<option value="all">${escapeHTML(t("allTopics"))}</option>${categories.map((category) => `<option value="${escapeHTML(category)}">${escapeHTML(categoryName(category))}</option>`).join("")}`;
   filter.value = categories.includes(practiceCategory) ? practiceCategory : "all";
   practiceCategory = filter.value;
+  document.querySelector("#practice-category-value").textContent = categoryName(practiceCategory) || t("allTopics");
+  document.querySelector("#practice-category-menu").innerHTML = [
+    ["all", t("allTopics")],
+    ...categories.map((category) => [category, categoryName(category)]),
+  ].map(([value, label]) => (
+    `<div class="practice-topic-option ${practiceCategory === value ? "is-selected" : ""}" role="option" data-practice-category="${escapeHTML(value)}" aria-selected="${practiceCategory === value}" tabindex="-1">${escapeHTML(label)}</div>`
+  )).join("");
+}
+
+function openPracticeCategoryMenu() {
+  const menu = document.querySelector("#practice-category-menu");
+  const toggle = document.querySelector("#practice-category-toggle");
+  if (!menu.hidden) return;
+  menu.hidden = false;
+  toggle.setAttribute("aria-expanded", "true");
+  toggle.classList.add("is-open");
+  menu.querySelector('[aria-selected="true"]')?.focus();
+}
+
+function closePracticeCategoryMenu(returnFocus = false) {
+  const menu = document.querySelector("#practice-category-menu");
+  const toggle = document.querySelector("#practice-category-toggle");
+  if (!menu || menu.hidden) return;
+  menu.hidden = true;
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.classList.remove("is-open");
+  if (returnFocus) toggle.focus();
+}
+
+function movePracticeCategoryFocus(direction) {
+  const options = [...document.querySelectorAll("#practice-category-menu [role='option']")];
+  const currentIndex = options.indexOf(document.activeElement);
+  const nextIndex = Math.max(0, Math.min(options.length - 1, currentIndex + direction));
+  options[nextIndex]?.focus();
+}
+
+function selectPracticeCategory(option) {
+  const category = option.dataset.practiceCategory;
+  if (category !== "all" && !categories.includes(category)) return;
+  closePracticeCategoryMenu(true);
+  const filter = document.querySelector("#practice-category");
+  if (filter.value === category) return;
+  filter.value = category;
+  filter.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
 function renderTopicFilters() {
@@ -779,12 +831,12 @@ function signArt(item, large = false) {
 
 function renderSigns() {
   const search = document.querySelector("#sign-search").value.trim().toLocaleLowerCase();
-  const visible = signItems.filter((item) => {
+  visibleSigns = signItems.filter((item) => {
     const categoryMatches = currentSignCategory === "all" || signCategory(item) === currentSignCategory;
     return categoryMatches && matchesSearch(item, search);
   });
-  if (search) visible.sort((left, right) => Number(right.title.toLocaleLowerCase().includes(search)) - Number(left.title.toLocaleLowerCase().includes(search)));
-  document.querySelector("#sign-grid").innerHTML = visible.map((item) => {
+  if (search) visibleSigns.sort((left, right) => Number(right.title.toLocaleLowerCase().includes(search)) - Number(left.title.toLocaleLowerCase().includes(search)));
+  document.querySelector("#sign-grid").innerHTML = visibleSigns.map((item) => {
     const signGroup = signCategory(item);
     return `<button class="sign-card" data-item-id="${escapeHTML(item.id)}" aria-haspopup="dialog">
       ${signArt(item)}
@@ -794,9 +846,9 @@ function renderSigns() {
       ${progress.reviewed.includes(item.id) ? `<span class="reviewed-tag">${escapeHTML(t("alreadyReviewed"))}</span>` : ""}
     </button>`;
   }).join("");
-  document.querySelector("#sign-empty").hidden = visible.length > 0;
+  document.querySelector("#sign-empty").hidden = visibleSigns.length > 0;
   document.querySelector("#reset-sign-filters").hidden = !search && currentSignCategory === "all";
-  document.querySelector("#signs-total").textContent = `${visible.length} ${t("sign")}${language === "en" && visible.length !== 1 ? "s" : ""}`;
+  document.querySelector("#signs-total").textContent = `${visibleSigns.length} ${t("sign")}${language === "en" && visibleSigns.length !== 1 ? "s" : ""}`;
   observeSignCards();
 }
 
@@ -819,9 +871,10 @@ function renderDetail() {
   const reviewed = progress.reviewed.includes(item.id);
   const detailText = textFor(item, "english", detailLanguage);
   const isSign = item.category === "Road signs";
-  const lessonIndex = visibleLessons.findIndex((lesson) => lesson.id === item.id);
-  const previous = isSign || lessonIndex < 1 ? null : visibleLessons[lessonIndex - 1];
-  const next = isSign || lessonIndex < 0 ? null : visibleLessons[lessonIndex + 1];
+  const adjacentItems = isSign ? visibleSigns : visibleLessons;
+  const itemIndex = adjacentItems.findIndex((entry) => entry.id === item.id);
+  const previous = itemIndex > 0 ? adjacentItems[itemIndex - 1] : null;
+  const next = itemIndex >= 0 ? adjacentItems[itemIndex + 1] || null : null;
   document.querySelector("#detail-content").innerHTML = `
     <div class="detail-heading"><span class="lesson-meta">${escapeHTML(isSign ? t(signCategory(item).toLocaleLowerCase()) : categoryName(item.category))} · ${escapeHTML(item.topic)}</span><h2 id="detail-title">${escapeHTML(item.title)}</h2></div>
     ${isSign ? signArt(item, true) : ""}
@@ -833,7 +886,7 @@ function renderDetail() {
     ${item.note ? `<div class="detail-note"><strong>${escapeHTML(t("ltoNote"))}</strong>${escapeHTML(item.note)}</div>` : ""}
     ${item.category === "Laws and penalties" ? `<p class="law-disclaimer">${escapeHTML(t("disclaimer"))}</p>` : ""}
     <div class="detail-actions"><button class="button button-outline" id="detail-done">${escapeHTML(t("close"))}</button><button class="button ${reviewed ? "button-outline is-reviewed" : "button-primary"}" id="mark-reviewed" ${reviewed ? "disabled" : ""}>${escapeHTML(reviewed ? t("alreadyReviewed") : t("markReviewed"))}</button></div>
-    ${previous || next ? `<div class="detail-pagination">${previous ? `<button class="button button-outline" id="detail-previous" type="button">${escapeHTML(t("previousLesson"))}</button>` : ""}${next ? `<button class="button button-outline" id="detail-next" type="button">${escapeHTML(t("nextLesson"))}</button>` : ""}</div>` : ""}`;
+    ${previous || next ? `<div class="detail-pagination">${previous ? `<button class="button button-outline" id="detail-previous" type="button">${escapeHTML(t(isSign ? "previousSign" : "previousLesson"))}</button>` : ""}${next ? `<button class="button button-outline" id="detail-next" type="button">${escapeHTML(t(isSign ? "nextSign" : "nextLesson"))}</button>` : ""}</div>` : ""}`;
   document.querySelectorAll("[data-detail-language]").forEach((button) => {
     button.addEventListener("click", () => {
       detailLanguage = button.dataset.detailLanguage;
@@ -850,12 +903,12 @@ function renderDetail() {
     document.querySelector("#detail-done").focus();
     if (saved) showToast(t("reviewedToast"));
   });
-  [[previous, "#detail-previous"], [next, "#detail-next"]].forEach(([lesson, selector]) => {
+  [[previous, "#detail-previous"], [next, "#detail-next"]].forEach(([adjacentItem, selector]) => {
     document.querySelector(selector)?.addEventListener("click", () => {
       const detailContent = document.querySelector("#detail-content");
       detailContent.classList.remove("is-slide-next", "is-slide-previous");
       void detailContent.offsetWidth;
-      currentDetail = lesson;
+      currentDetail = adjacentItem;
       renderDetail();
       document.querySelector("#detail-dialog").scrollTop = 0;
       detailContent.classList.add(selector === "#detail-next" ? "is-slide-next" : "is-slide-previous");
@@ -951,13 +1004,18 @@ function savePracticeSession() {
   saveProgress();
 }
 
-function renderPractice() {
+function renderPractice(animateTopicChange = false) {
+  const practiceCard = document.querySelector("#practice-card");
+  if (animateTopicChange) {
+    practiceCard.classList.remove("is-topic-reveal");
+    void practiceCard.offsetWidth;
+  }
   if (!practiceState) practiceState = createPracticeState();
   const questionCount = practiceState.questions.length;
   document.querySelector("#scenario-count").textContent = questionCount;
   if (practiceState.finished || practiceState.index >= questionCount) {
     practiceState.finished = true;
-    document.querySelector("#practice-card").innerHTML = `
+    practiceCard.innerHTML = `
       <div class="practice-completion">
         <span class="section-kicker">${escapeHTML(t("practiceComplete"))}</span>
         <h2>${escapeHTML(categoryName(practiceState.category) || t("allTopics"))}</h2>
@@ -965,6 +1023,7 @@ function renderPractice() {
         <strong class="practice-final-score">${practiceState.score} / ${questionCount}</strong>
         <button class="button button-primary" id="restart-practice">${escapeHTML(t("restartPractice"))}</button>
       </div>`;
+    if (animateTopicChange) practiceCard.classList.add("is-topic-reveal");
     document.querySelector("#restart-practice").addEventListener("click", () => {
       practiceState = createPracticeState();
       renderPractice();
@@ -985,13 +1044,14 @@ function renderPractice() {
     ? `<div class="answer-feedback"><h3 id="practice-feedback">${escapeHTML(t(question.selected === question.correctIndex ? "correct" : "incorrect"))}</h3>${escapeHTML(textFor(question.item, "english"))}${question.item.note ? `<p><strong>${escapeHTML(t("learningNote"))}:</strong> ${escapeHTML(question.item.note)}</p>` : ""}</div>`
     : "";
   const advanceLabel = practiceState.index === questionCount - 1 ? t("finishPractice") : t("nextQuestion");
-  document.querySelector("#practice-card").innerHTML = `
+  practiceCard.innerHTML = `
     <div class="practice-meta"><strong>${escapeHTML(categoryName(question.item.category))}</strong><span class="scenario-number" id="practice-position">${escapeHTML(t("scenarioProgress"))} · ${practiceState.index + 1} / ${questionCount}</span></div>
     <progress class="practice-progress" max="${questionCount}" value="${practiceState.index + 1}" aria-labelledby="practice-position"></progress>
     <div class="practice-question-box"><h2>${escapeHTML(questionPrompt(question.item))}</h2></div>
     <div class="answer-list">${answerOptions}</div>
     ${feedback}
     ${answered ? `<div class="practice-controls"><button class="button button-primary" id="advance-practice">${escapeHTML(advanceLabel)} <span aria-hidden="true">→</span></button></div>` : ""}`;
+  if (animateTopicChange) practiceCard.classList.add("is-topic-reveal");
   document.querySelectorAll(".answer-option").forEach((button) => {
     button.addEventListener("click", () => {
       if (question.selected !== null) return;
@@ -1419,15 +1479,33 @@ function unmarkSelectedReviewedItems() {
   ));
   if (!selectedItems.length) return;
 
-  const shownTitles = selectedItems.slice(0, 5).map((item) => item.title);
-  const hiddenCount = selectedItems.length - shownTitles.length;
-  const moreText = hiddenCount > 0
-    ? `\n${t("reviewedItemsMore").replace("{count}", String(hiddenCount))}`
-    : "";
-  const confirmation = `${t("reviewedItemsConfirm").replace("{count}", String(selectedItems.length))}\n\n${shownTitles.join("\n")}${moreText}`;
-  if (!window.confirm(confirmation)) return;
+  pendingReviewedUnmarkIds = selectedItems.map((item) => item.id);
+  const dialog = document.querySelector("#unmark-reviewed-dialog");
+  dialog.returnValue = "";
+  dialog.classList.remove("is-closing");
+  document.querySelector("#reviewed-unmark-title").textContent = t("reviewedItemsConfirm")
+    .replace("{count}", String(selectedItems.length));
+  document.querySelector("#reviewed-unmark-message").textContent = t("reviewedItemsConfirmDescription");
+  document.querySelector("#cancel-unmark-reviewed").textContent = t("reviewedItemsCancel");
+  document.querySelector("#confirm-unmark-reviewed").textContent = t("reviewedItemsUnmarkAction");
 
-  const selectedIds = new Set(selectedItems.map((item) => item.id));
+  const titleList = document.querySelector("#reviewed-unmark-list");
+  titleList.replaceChildren(...selectedItems.slice(0, 5).map((item) => {
+    const listItem = document.createElement("li");
+    listItem.textContent = item.title;
+    return listItem;
+  }));
+  const hiddenCount = selectedItems.length - 5;
+  if (hiddenCount > 0) {
+    const moreItem = document.createElement("li");
+    moreItem.textContent = t("reviewedItemsMore").replace("{count}", String(hiddenCount));
+    titleList.append(moreItem);
+  }
+  dialog.showModal();
+}
+
+function applyReviewedItemsUnmark(ids) {
+  const selectedIds = new Set(ids);
   const previousReviewed = progress.reviewed;
   progress.reviewed = previousReviewed.filter((id) => !selectedIds.has(id));
   if (!saveProgress()) {
@@ -1443,6 +1521,20 @@ function unmarkSelectedReviewedItems() {
   renderProgress();
   renderReviewedItemsDialog();
   showToast(t("reviewedItemsUnmarked"));
+}
+
+function closeUnmarkReviewedDialog(shouldUnmark) {
+  const dialog = document.querySelector("#unmark-reviewed-dialog");
+  if (!dialog.open || dialog.classList.contains("is-closing")) return;
+  dialog.returnValue = shouldUnmark ? "confirm" : "cancel";
+  const finishClose = (event) => {
+    if (event.target !== dialog || event.animationName !== "confirm-dialog-out") return;
+    dialog.removeEventListener("animationend", finishClose);
+    dialog.classList.remove("is-closing");
+    dialog.close(dialog.returnValue);
+  };
+  dialog.addEventListener("animationend", finishClose);
+  dialog.classList.add("is-closing");
 }
 
 function toggleReviewedItemSelection(card) {
@@ -1905,8 +1997,54 @@ document.querySelector("#learn-category").addEventListener("change", (event) => 
 });
 document.querySelector("#practice-category").addEventListener("change", (event) => {
   practiceCategory = event.target.value;
+  renderPracticeCategories();
   practiceState = createPracticeState();
-  renderPractice();
+  renderPractice(true);
+});
+const practiceTopicPicker = document.querySelector("#practice-topic-picker");
+const practiceTopicToggle = document.querySelector("#practice-category-toggle");
+const practiceTopicMenu = document.querySelector("#practice-category-menu");
+practiceTopicToggle.addEventListener("click", () => {
+  if (practiceTopicMenu.hidden) openPracticeCategoryMenu();
+  else closePracticeCategoryMenu();
+});
+practiceTopicToggle.addEventListener("keydown", (event) => {
+  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+  event.preventDefault();
+  openPracticeCategoryMenu();
+  if (event.key === "ArrowUp") movePracticeCategoryFocus(-1);
+});
+practiceTopicMenu.addEventListener("click", (event) => {
+  const option = event.target.closest("[data-practice-category]");
+  if (option) selectPracticeCategory(option);
+});
+practiceTopicMenu.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    closePracticeCategoryMenu(true);
+  } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    movePracticeCategoryFocus(event.key === "ArrowDown" ? 1 : -1);
+  } else if (event.key === "Home" || event.key === "End") {
+    event.preventDefault();
+    const options = practiceTopicMenu.querySelectorAll("[role='option']");
+    options[event.key === "Home" ? 0 : options.length - 1]?.focus();
+  } else if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    const option = document.activeElement.closest("[data-practice-category]");
+    if (option) selectPracticeCategory(option);
+  }
+});
+practiceTopicPicker.addEventListener("focusout", (event) => {
+  if (!practiceTopicMenu.contains(event.relatedTarget)) closePracticeCategoryMenu();
+});
+document.addEventListener("pointerdown", (event) => {
+  if (!practiceTopicPicker.contains(event.target)) closePracticeCategoryMenu();
+});
+document.querySelector("#practice-card").addEventListener("animationend", (event) => {
+  if (event.target === event.currentTarget && event.animationName === "practice-topic-reveal") {
+    event.currentTarget.classList.remove("is-topic-reveal");
+  }
 });
 document.querySelector("#learn-search").addEventListener("input", renderLessons);
 document.querySelector("#sign-search").addEventListener("input", renderSigns);
@@ -1966,8 +2104,30 @@ reviewedItemsDialog.addEventListener("close", () => {
   (document.querySelector("#open-reviewed-items") || reviewedItemsTrigger)?.focus();
   reviewedItemsTrigger = null;
 });
+const unmarkReviewedDialog = document.querySelector("#unmark-reviewed-dialog");
+unmarkReviewedDialog.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  closeUnmarkReviewedDialog(false);
+});
+document.querySelector("#cancel-unmark-reviewed").addEventListener("click", () => closeUnmarkReviewedDialog(false));
+document.querySelector("#confirm-unmark-reviewed").addEventListener("click", () => closeUnmarkReviewedDialog(true));
+unmarkReviewedDialog.addEventListener("close", () => {
+  if (unmarkReviewedDialog.returnValue === "confirm") {
+    applyReviewedItemsUnmark(pendingReviewedUnmarkIds);
+  }
+  pendingReviewedUnmarkIds = [];
+});
 const detailDialog = document.querySelector("#detail-dialog");
 const detailContent = document.querySelector("#detail-content");
+detailDialog.addEventListener("keydown", (event) => {
+  if (!detailDialog.open || !currentDetail || detailDialog.classList.contains("is-closing")
+    || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+  const button = detailDialog.querySelector(event.key === "ArrowRight" ? "#detail-next" : "#detail-previous");
+  if (!button) return;
+  event.preventDefault();
+  button.click();
+});
 detailDialog.addEventListener("cancel", (event) => {
   event.preventDefault();
   closeDetail();

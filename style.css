@@ -295,10 +295,24 @@ html[data-theme="dark"] .filter-select-wrap select option { color: #000; }
 .sign-category-label { padding: 4px 6px; margin-top: auto; border-radius: 4px; background: var(--raised); color: var(--muted); font-size: 8px; font-weight: 700; letter-spacing: .45px; text-transform: uppercase; }
 
 .practice-filter { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-.practice-filter > label { color: var(--muted); font-size: 14px; font-weight: 650; }
-.practice-filter .filter-select-wrap select { min-width: 220px; min-height: 42px; font-size: 14px; }
+.practice-topic-label { color: var(--muted); font-size: 14px; font-weight: 650; }
+.practice-topic-picker { position: relative; width: min(320px,100%); }
+.practice-topic-source { display: none; }
+.practice-topic-trigger { display: flex; width: 100%; min-height: 42px; align-items: center; justify-content: space-between; gap: 12px; padding: 0 12px; border: 1px solid var(--control-border); border-radius: 8px; background: #fff; color: #000; cursor: pointer; font: inherit; font-size: 14px; text-align: left; transition: border-color .16s ease,box-shadow .16s ease; }
+.practice-topic-trigger:hover,.practice-topic-trigger.is-open { border-color: var(--blue); }
+.practice-topic-trigger svg { width: 16px; height: 16px; flex: 0 0 auto; fill: none; stroke: #748198; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.5; transition: transform .2s ease; }
+.practice-topic-trigger.is-open svg { transform: rotate(180deg); }
+.practice-topic-menu { position: absolute; z-index: 15; top: calc(100% + 6px); right: 0; left: 0; display: grid; max-height: min(320px,50vh); gap: 3px; overflow-y: auto; padding: 5px; border: 1px solid var(--control-border); border-radius: 8px; background: #fff; box-shadow: var(--shadow-popover); color: #000; transform-origin: top center; }
+.practice-topic-menu[hidden] { display: none; }
+.practice-topic-menu:not([hidden]) { animation: practice-topic-menu-drop 220ms cubic-bezier(.16,1,.3,1) both; }
+.practice-topic-option { padding: 8px 10px; border-radius: 5px; color: #000; cursor: pointer; font-size: 14px; line-height: 1.4; }
+.practice-topic-option:hover,.practice-topic-option:focus-visible { outline-offset: -2px; background: #edf2fb; }
+.practice-topic-option.is-selected { background: #e6eefb; font-weight: 650; }
+@keyframes practice-topic-menu-drop { from { opacity: 0; transform: translateY(-8px) scaleY(.94); } to { opacity: 1; transform: translateY(0) scaleY(1); } }
 .practice-layout { display: grid; grid-template-columns: minmax(0,1fr) 250px; align-items: start; gap: 15px; }
 .practice-card { min-width: 0; padding: 23px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.practice-card.is-topic-reveal { animation: practice-topic-reveal 440ms cubic-bezier(.22,1,.36,1) both; }
+@keyframes practice-topic-reveal { from { opacity: 0; transform: translateX(-22px); } to { opacity: 1; transform: translateX(0); } }
 .practice-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 15px; color: var(--muted); font-size: 11px; }
 .practice-meta strong { color: var(--blue); font-size: 10px; letter-spacing: .7px; text-transform: uppercase; }
 .scenario-number { color: var(--muted); white-space: nowrap; }
@@ -560,7 +574,7 @@ html[data-theme="dark"] .filter-select-wrap select option { color: #000; }
   .home-bottom button { justify-self: start; }
   .continue-card .button { grid-column: 1 / -1; }
   .practice-filter { align-items: stretch; flex-direction: column; gap: var(--space-2); }
-  .practice-filter .filter-select-wrap select { width: 100%; }
+  .practice-topic-picker { width: 100%; }
   .exam-count-picker { align-items: stretch; flex-direction: column; }
   .exam-count-button { flex: 1; }
   .exam-bottom { flex-wrap: wrap; }
@@ -625,6 +639,8 @@ html[data-theme="dark"] .filter-select-wrap select option { color: #000; }
 .confirm-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 9px; margin-top: 22px; }
 .confirm-dialog-stop { border-color: var(--red); background: var(--red); color: var(--surface); }
 .confirm-dialog-stop:hover { filter: brightness(.92); }
+.reviewed-unmark-dialog .confirm-dialog-copy p { color: var(--muted); }
+.reviewed-unmark-list { display: grid; max-height: 180px; gap: 5px; overflow-y: auto; padding-inline-start: 20px; margin: 12px 0 0; color: var(--ink); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
 @keyframes confirm-dialog-in { from { opacity: 0; transform: scale(.88); } to { opacity: 1; transform: scale(1); } }
 @keyframes confirm-dialog-out { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(.88); } }
 @keyframes confirm-backdrop-in { from { opacity: 0; } to { opacity: 1; } }

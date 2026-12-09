@@ -8,9 +8,9 @@
     <title>RUTA — Road Utility for Traffic Awareness</title>
     <link rel="icon" type="image/png" href="pics%20for%20Ruta%20Web%20App/ruta_logo.png" />
     <link rel="manifest" href="manifest.json" />
-    <link rel="stylesheet" href="style.css?v=70" />
+    <link rel="stylesheet" href="style.css?v=73" />
     <script src="question-bank.js" defer></script>
-    <script src="script.js?v=70" defer></script>
+    <script src="script.js?v=73" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#page-content" data-i18n="skipToContent">Skip to content</a>
@@ -154,7 +154,17 @@
 
           <section class="view" id="view-practice" aria-labelledby="practice-title">
             <div class="page-heading"><div><h1 id="practice-title" data-i18n="practiceTitle">Scenario practice</h1><p data-i18n="practiceDescription">Choose a lesson and answer one question at a time. See the correct answer and explanation right away.</p></div><span class="count-pill" data-i18n="noTimer">Untimed practice</span></div>
-            <div class="practice-filter"><label for="practice-category" data-i18n="practiceTopic">Choose a lesson</label><div class="filter-select-wrap"><select id="practice-category"></select></div></div>
+            <div class="practice-filter">
+              <span class="practice-topic-label" id="practice-topic-label" data-i18n="practiceTopic">Choose a lesson</span>
+              <div class="practice-topic-picker" id="practice-topic-picker">
+                <select id="practice-category" hidden aria-hidden="true" tabindex="-1"></select>
+                <button class="practice-topic-trigger" id="practice-category-toggle" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="practice-category-menu" aria-labelledby="practice-topic-label practice-category-value">
+                  <span id="practice-category-value"></span>
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg>
+                </button>
+                <div class="practice-topic-menu" id="practice-category-menu" role="listbox" aria-labelledby="practice-topic-label" hidden></div>
+              </div>
+            </div>
             <div class="practice-layout">
               <div class="practice-card" id="practice-card"></div>
               <aside class="practice-aside"><div class="aside-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.3 5.1 5.6.7-4.1 3.9 1.1 5.5-4.9-2.8-4.9 2.8 1.1-5.5-4.1-3.9 5.6-.7L12 3Z"/></svg></div><span class="section-kicker" data-i18n="practiceTipKicker">A LITTLE PRACTICE GOES A LONG WAY</span><h2 data-i18n="practiceTipTitle">Understand the why.</h2><p data-i18n="practiceTipDesc">Each answer includes an explanation and a learning note, so you can understand the rule behind the choice.</p><div class="practice-stat"><span data-i18n="scenarioCountLabel">Questions in this topic</span><strong id="scenario-count">0</strong></div><button class="text-button" data-action="view" data-target="learn"><span data-i18n="reviewTopics">Review study topics</span><span aria-hidden="true">→</span></button></aside>
@@ -267,6 +277,18 @@
         </div>
       </div>
       <div class="reviewed-items-grid" id="reviewed-items-list" aria-live="polite"></div>
+    </dialog>
+    <dialog class="confirm-dialog reviewed-unmark-dialog" id="unmark-reviewed-dialog" aria-labelledby="reviewed-unmark-title" aria-describedby="reviewed-unmark-message reviewed-unmark-list">
+      <div class="confirm-dialog-icon" aria-hidden="true">!</div>
+      <div class="confirm-dialog-copy">
+        <h2 id="reviewed-unmark-title"></h2>
+        <p id="reviewed-unmark-message"></p>
+        <ul class="reviewed-unmark-list" id="reviewed-unmark-list"></ul>
+      </div>
+      <div class="confirm-dialog-actions">
+        <button class="button button-outline" id="cancel-unmark-reviewed" type="button" autofocus></button>
+        <button class="button confirm-dialog-stop" id="confirm-unmark-reviewed" type="button"></button>
+      </div>
     </dialog>
     <dialog class="confirm-dialog" id="stop-exam-dialog" aria-labelledby="stop-exam-title" aria-describedby="stop-exam-message">
       <div class="confirm-dialog-icon" aria-hidden="true">!</div>
