@@ -436,6 +436,10 @@ html[data-theme="dark"] .filter-select-wrap select option { color: #000; }
 
 .progress-stat-button { width: 100%; color: inherit; cursor: pointer; font: inherit; text-align: left; transition: border-color .16s,background .16s; }
 .progress-stat-button:hover { border-color: var(--blue); background: var(--raised); }
+.progress-stat-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.progress-stat-action { display: inline-flex; align-items: center; gap: 4px; color: var(--blue); font-size: 10px; font-weight: 650; white-space: nowrap; }
+.progress-stat-action svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; transition: transform .18s ease; }
+.progress-stat-button:hover .progress-stat-action svg,.progress-stat-button:focus-visible .progress-stat-action svg { transform: translateX(3px); }
 .reviewed-dialog { width: min(1100px,calc(100vw - 32px)); max-height: min(88dvh,900px); }
 .reviewed-dialog-heading { padding: 0 34px 14px 0; }
 .reviewed-dialog-heading .section-kicker { color: var(--blue); font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; }

@@ -149,7 +149,7 @@ const translations = {
     reviewedItemsConfirmDescription: "The reviewed status will be removed from these selected cards.",
     reviewedItemsCancel: "Cancel", reviewedItemsUnmarkAction: "Unmark cards",
     reviewedItemsMore: "...and {count} more", reviewedItemsUnmarked: "Selected cards were unmarked.",
-    openReviewedItems: "Open reviewed cards ({count})",
+    openReviewedItems: "Open reviewed cards ({count})", viewReviewedCards: "View cards",
     noActivity: "Your learning activity will appear here.", clearConfirm: "Reset all saved RUTA progress on this device?",
     lesson: "lesson", sign: "sign", signs: "signs", lawsAndPenalties: "Laws and penalties", trafficRules: "Traffic rules",
     roadSigns: "Road signs", rightOfWay: "Right of way", defensiveDriving: "Defensive driving",
@@ -226,7 +226,7 @@ const translations = {
     reviewedItemsConfirmDescription: "Aalisin ang markang nirepaso sa mga napiling kard na ito.",
     reviewedItemsCancel: "Kanselahin", reviewedItemsUnmarkAction: "Alisin ang marka",
     reviewedItemsMore: "...at {count} pa", reviewedItemsUnmarked: "Inalis ang marka sa mga napiling kard.",
-    openReviewedItems: "Buksan ang mga nirepasong kard ({count})",
+    openReviewedItems: "Buksan ang mga nirepasong kard ({count})", viewReviewedCards: "Tingnan ang mga kard",
     noActivity: "Lalabas dito ang mga aktibidad mo sa pag-aaral.", clearConfirm: "I-reset ang lahat ng progreso sa RUTA sa device na ito?",
     lesson: "aralin", sign: "senyas", signs: "senyas", lawsAndPenalties: "Mga batas at multa", trafficRules: "Mga tuntunin sa trapiko",
     roadSigns: "Mga senyas sa kalsada", rightOfWay: "Karapatang mauna", defensiveDriving: "Ligtas na pagmamaneho",
@@ -1373,7 +1373,7 @@ function renderProgress() {
   const lessonsReviewed = lessonItems.filter((item) => progress.reviewed.includes(item.id)).length;
   const signsReviewed = signItems.filter((item) => progress.reviewed.includes(item.id)).length;
   document.querySelector("#progress-overview").innerHTML = `
-    <button class="progress-stat progress-stat-button" id="open-reviewed-items" type="button" aria-haspopup="dialog" aria-controls="reviewed-items-dialog" aria-label="${escapeHTML(t("openReviewedItems").replace("{count}", String(lessonsReviewed + signsReviewed)))}"><span id="cards-reviewed-label">${escapeHTML(t("cardsReviewed"))}</span><strong>${lessonsReviewed + signsReviewed}<small> / ${bank.length}</small></strong><progress class="progress-track" max="${bank.length || 1}" value="${lessonsReviewed + signsReviewed}" aria-labelledby="cards-reviewed-label"></progress><small>${escapeHTML(t("lessonsReviewed"))} ${lessonsReviewed}/${lessonItems.length} · ${escapeHTML(t("signsReviewed"))} ${signsReviewed}/${signItems.length}</small></button>
+    <button class="progress-stat progress-stat-button" id="open-reviewed-items" type="button" aria-haspopup="dialog" aria-controls="reviewed-items-dialog" aria-label="${escapeHTML(t("openReviewedItems").replace("{count}", String(lessonsReviewed + signsReviewed)))}"><span class="progress-stat-heading"><span id="cards-reviewed-label">${escapeHTML(t("cardsReviewed"))}</span><span class="progress-stat-action">${escapeHTML(t("viewReviewedCards"))}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-5-5 5 5-5 5"/></svg></span></span><strong>${lessonsReviewed + signsReviewed}<small> / ${bank.length}</small></strong><progress class="progress-track" max="${bank.length || 1}" value="${lessonsReviewed + signsReviewed}" aria-labelledby="cards-reviewed-label"></progress><small>${escapeHTML(t("lessonsReviewed"))} ${lessonsReviewed}/${lessonItems.length} · ${escapeHTML(t("signsReviewed"))} ${signsReviewed}/${signItems.length}</small></button>
     <article class="progress-stat"><span>${escapeHTML(t("practiceCompleted"))}</span><strong>${completedPractice}</strong></article>
     <article class="progress-stat"><span>${escapeHTML(t("mockExams"))}</span><strong>${examSessions.length}</strong>${scoredExams.length ? `<small>${escapeHTML(t("bestScore"))}: ${best}%</small>` : ""}</article>`;
   document.querySelector("#topic-progress-list").innerHTML = categories.map((category) => {
