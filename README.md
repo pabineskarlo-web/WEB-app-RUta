@@ -1,9 +1,44 @@
 # RUTA
 
-RUTA is an offline-friendly road-safety learning guide. Its optional AI learning
-assistant runs locally through Ollama. Chat messages and lesson-progress context
-stay on this computer; the app does not require an Anthropic or other cloud API
-key, account, or billing.
+RUTA is an offline-friendly road-safety learning guide. When served from
+localhost, its AI assistant uses Ollama locally. On Firebase Hosting, it uses
+Firebase AI Logic with the Gemini Developer API. Hosted chat sends the user's
+messages and learning-progress context to Google; RUTA does not save chat
+conversations.
+
+## Deploy the static app with Firebase Hosting
+
+The Firebase Hosting configuration serves the web app and its static assets. It
+excludes the Python server, tests, and local configuration files. To use the
+hosted assistant, enable Firebase AI Logic with the Gemini Developer API and
+configure App Check for the registered RUTA Web app. The current model is
+`gemini-3.5-flash-lite`, which Firebase lists as not requiring a billing account;
+free usage is still subject to the provider's current quotas and terms. The
+Firebase web config is in `firebase-ai-config.js`. Add the production
+reCAPTCHA Enterprise site key there after registering it with App Check. Do not
+deploy with a debug App Check token, and pause if any setup asks you to enable
+billing.
+
+1. Create a Firebase project in the [Firebase Console](https://console.firebase.google.com/).
+2. Install the Firebase CLI and sign in:
+
+   ```powershell
+   npm install -g firebase-tools
+   firebase.cmd login
+   ```
+
+3. From this project folder, select your Firebase project:
+
+   ```powershell
+   firebase.cmd projects:list
+   firebase.cmd use --add
+   ```
+
+4. Deploy the site:
+
+   ```powershell
+   firebase.cmd deploy --only hosting
+   ```
 
 ## Set up local AI on Windows
 
@@ -48,16 +83,19 @@ key, account, or billing.
 The default model can be changed by setting `OLLAMA_MODEL` in `.env`, or as an
 environment variable before starting the server. After changing it, download
 that model with `ollama pull <model-name>` and restart `server.py`. The
-`.env.example` file shows the default. No API key or `.env` file is required;
-remove any old `ANTHROPIC_API_KEY` entry from `.env` because RUTA no longer uses it.
+`.env.example` file shows the default. The local Ollama setup needs no AI
+provider API key; remove any old `ANTHROPIC_API_KEY` entry from `.env` because
+RUTA no longer uses it.
 
 ## Privacy and troubleshooting
 
-The Python server sends chat requests only to the local Ollama service at
-`127.0.0.1:11434`. Downloading a model requires internet access once; after it
-is downloaded, chat inference runs locally. No API billing is used. The local
-model can be slower or less accurate than a cloud model, so verify road-safety
-and legal information with current official guidance.
+On localhost, the Python server sends chat requests only to the local Ollama
+service at `127.0.0.1:11434`; downloading the model requires internet access
+once, but inference runs locally. On Firebase Hosting, prompts and the included
+learning-progress context are sent to Google through Firebase AI Logic. RUTA
+does not persist chat histories. Review Google's current Gemini Developer API
+data terms and free-tier quotas before sharing the hosted site. Verify
+road-safety and legal information with current official guidance.
 
 If `/api/health` shows `"ollamaAvailable": false`, open or restart the Ollama
 application, then refresh the health page. If it shows
