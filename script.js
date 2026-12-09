@@ -138,6 +138,15 @@ const translations = {
     progressTitle: "My progress", progressDescription: "See what you’ve reviewed and revisit your practice and exam results.",
     resetProgress: "Reset progress", byTopic: "BY TOPIC", topicProgress: "Topic progress", recentActivity: "RECENT ACTIVITY", activityTitle: "Learning history",
     cardsReviewed: "Cards reviewed", practiceSessions: "Scenario sessions", mockExams: "Exam sessions", bestScore: "Best score",
+    reviewedItemsTitle: "Reviewed cards", reviewedItemsDescription: "Browse the lessons and road signs you have marked as reviewed.",
+    reviewedItemsCount: "Reviewed cards: {count}", reviewedItemsFilterLabel: "Filter reviewed cards",
+    reviewedItemsAll: "All", reviewedItemsLessons: "Lessons", reviewedItemsSigns: "Road signs",
+    reviewedItemsSelect: "Select to unmark", reviewedItemsDoneSelecting: "Done selecting",
+    reviewedItemsSelectionHint: "Select cards to unmark them.", reviewedItemsSelectedCount: "{count} selected",
+    reviewedItemsNoItems: "You haven't reviewed any cards yet.",
+    reviewedItemsNoMatch: "No reviewed cards match these filters.", reviewedItemsConfirm: "Unmark {count} selected cards?",
+    reviewedItemsMore: "...and {count} more", reviewedItemsUnmarked: "Selected cards were unmarked.",
+    openReviewedItems: "Open reviewed cards ({count})",
     noActivity: "Your learning activity will appear here.", clearConfirm: "Reset all saved RUTA progress on this device?",
     lesson: "lesson", sign: "sign", signs: "signs", lawsAndPenalties: "Laws and penalties", trafficRules: "Traffic rules",
     roadSigns: "Road signs", rightOfWay: "Right of way", defensiveDriving: "Defensive driving",
@@ -203,6 +212,15 @@ const translations = {
     progressTitle: "Aking progreso", progressDescription: "Tingnan ang mga nirepaso mo at balikan ang resulta ng iyong pagsasanay at pagsusulit.",
     resetProgress: "I-reset ang progreso", byTopic: "AYON SA PAKSA", topicProgress: "Progreso sa paksa", recentActivity: "KAMAKAILANG GAWAIN", activityTitle: "Kasaysayan ng pag-aaral",
     cardsReviewed: "Mga araling nirepaso", practiceSessions: "Mga sesyon ng sitwasyon", mockExams: "Mga sesyon ng pagsusulit", bestScore: "Pinakamataas na iskor",
+    reviewedItemsTitle: "Mga nirepasong kard", reviewedItemsDescription: "Tingnan ang mga aralin at senyas sa kalsada na minarkahan mong nirepaso.",
+    reviewedItemsCount: "Mga nirepasong kard: {count}", reviewedItemsFilterLabel: "Salain ang mga nirepasong kard",
+    reviewedItemsAll: "Lahat", reviewedItemsLessons: "Mga aralin", reviewedItemsSigns: "Mga senyas sa kalsada",
+    reviewedItemsSelect: "Pumili para alisin ang markang nirepaso", reviewedItemsDoneSelecting: "Tapos pumili",
+    reviewedItemsSelectionHint: "Pumili ng mga kard upang alisin ang markang nirepaso.", reviewedItemsSelectedCount: "{count} napili",
+    reviewedItemsNoItems: "Wala ka pang nirepasong kard.",
+    reviewedItemsNoMatch: "Walang nirepasong kard na tumutugma sa mga salaan.", reviewedItemsConfirm: "Alisin ang markang nirepaso sa {count} napiling kard?",
+    reviewedItemsMore: "...at {count} pa", reviewedItemsUnmarked: "Inalis ang marka sa mga napiling kard.",
+    openReviewedItems: "Buksan ang mga nirepasong kard ({count})",
     noActivity: "Lalabas dito ang mga aktibidad mo sa pag-aaral.", clearConfirm: "I-reset ang lahat ng progreso sa RUTA sa device na ito?",
     lesson: "aralin", sign: "senyas", signs: "senyas", lawsAndPenalties: "Mga batas at multa", trafficRules: "Mga tuntunin sa trapiko",
     roadSigns: "Mga senyas sa kalsada", rightOfWay: "Karapatang mauna", defensiveDriving: "Ligtas na pagmamaneho",
@@ -242,6 +260,10 @@ let currentCategory = "all";
 let currentSignCategory = "all";
 let currentDetail = null;
 let detailTrigger = null;
+let reviewedItemsTrigger = null;
+let reviewedItemsFilter = "all";
+let reviewedSelectionMode = false;
+const selectedReviewedItems = new Set();
 let visibleLessons = [];
 let detailLanguage = "en";
 let toastTimer;
@@ -1291,7 +1313,7 @@ function renderProgress() {
   const lessonsReviewed = lessonItems.filter((item) => progress.reviewed.includes(item.id)).length;
   const signsReviewed = signItems.filter((item) => progress.reviewed.includes(item.id)).length;
   document.querySelector("#progress-overview").innerHTML = `
-    <article class="progress-stat"><span id="cards-reviewed-label">${escapeHTML(t("cardsReviewed"))}</span><strong>${lessonsReviewed + signsReviewed}<small> / ${bank.length}</small></strong><progress class="progress-track" max="${bank.length || 1}" value="${lessonsReviewed + signsReviewed}" aria-labelledby="cards-reviewed-label"></progress><small>${escapeHTML(t("lessonsReviewed"))} ${lessonsReviewed}/${lessonItems.length} · ${escapeHTML(t("signsReviewed"))} ${signsReviewed}/${signItems.length}</small></article>
+    <button class="progress-stat progress-stat-button" id="open-reviewed-items" type="button" aria-haspopup="dialog" aria-controls="reviewed-items-dialog" aria-label="${escapeHTML(t("openReviewedItems").replace("{count}", String(lessonsReviewed + signsReviewed)))}"><span id="cards-reviewed-label">${escapeHTML(t("cardsReviewed"))}</span><strong>${lessonsReviewed + signsReviewed}<small> / ${bank.length}</small></strong><progress class="progress-track" max="${bank.length || 1}" value="${lessonsReviewed + signsReviewed}" aria-labelledby="cards-reviewed-label"></progress><small>${escapeHTML(t("lessonsReviewed"))} ${lessonsReviewed}/${lessonItems.length} · ${escapeHTML(t("signsReviewed"))} ${signsReviewed}/${signItems.length}</small></button>
     <article class="progress-stat"><span>${escapeHTML(t("practiceCompleted"))}</span><strong>${completedPractice}</strong></article>
     <article class="progress-stat"><span>${escapeHTML(t("mockExams"))}</span><strong>${examSessions.length}</strong>${scoredExams.length ? `<small>${escapeHTML(t("bestScore"))}: ${best}%</small>` : ""}</article>`;
   document.querySelector("#topic-progress-list").innerHTML = categories.map((category) => {
@@ -1326,6 +1348,113 @@ function renderProgress() {
       </button>`;
     }).join("")
     : `<div class="progress-empty"><p class="activity-empty">${escapeHTML(t("noActivity"))}</p><button class="button button-outline" data-action="view" data-target="practice">${escapeHTML(t("progressStart"))}</button></div>`;
+}
+
+function renderReviewedItemsDialog() {
+  const reviewedItems = bank.filter((item) => progress.reviewed.includes(item.id));
+  const filterGroup = document.querySelector("#reviewed-type-filters");
+  document.querySelector("#reviewed-items-title").textContent = t("reviewedItemsTitle");
+  document.querySelector("#reviewed-items-description").textContent = t("reviewedItemsDescription");
+  document.querySelector("#reviewed-items-count").textContent = t("reviewedItemsCount")
+    .replace("{count}", String(reviewedItems.length));
+  filterGroup.setAttribute("aria-label", t("reviewedItemsFilterLabel"));
+  filterGroup.innerHTML = [
+    ["all", "reviewedItemsAll"],
+    ["lessons", "reviewedItemsLessons"],
+    ["signs", "reviewedItemsSigns"],
+  ].map(([filter, label]) => (
+    `<button class="category-pill ${reviewedItemsFilter === filter ? "is-selected" : ""}" type="button" data-reviewed-filter="${filter}" aria-pressed="${reviewedItemsFilter === filter}">${escapeHTML(t(label))}</button>`
+  )).join("");
+
+  const selectionToggle = document.querySelector("#reviewed-selection-toggle");
+  selectionToggle.textContent = t(reviewedSelectionMode ? "reviewedItemsDoneSelecting" : "reviewedItemsSelect");
+  selectionToggle.setAttribute("aria-pressed", String(reviewedSelectionMode));
+  document.querySelector("#reviewed-selection-hint").textContent = t("reviewedItemsSelectionHint");
+  document.querySelector("#reviewed-selection-hint").hidden = !reviewedSelectionMode;
+  const selectedCount = document.querySelector("#reviewed-selected-count");
+  selectedCount.textContent = t("reviewedItemsSelectedCount")
+    .replace("{count}", String(selectedReviewedItems.size));
+  selectedCount.hidden = !reviewedSelectionMode;
+
+  const visibleItems = reviewedItems.filter((item) => {
+    if (reviewedItemsFilter === "lessons" && item.category === "Road signs") return false;
+    if (reviewedItemsFilter === "signs" && item.category !== "Road signs") return false;
+    return true;
+  });
+  const list = document.querySelector("#reviewed-items-list");
+  if (!visibleItems.length) {
+    list.innerHTML = `<p class="reviewed-items-empty">${escapeHTML(reviewedItems.length ? t("reviewedItemsNoMatch") : t("reviewedItemsNoItems"))}</p>`;
+    return;
+  }
+  list.innerHTML = visibleItems.map((item) => {
+    const isSign = item.category === "Road signs";
+    const selected = selectedReviewedItems.has(item.id);
+    const selectionClass = reviewedSelectionMode ? "is-select-mode" : "";
+    const selectedClass = selected ? "is-selected" : "";
+    const cardLayout = isSign ? "is-road-sign" : "";
+    const selectionAttributes = reviewedSelectionMode
+      ? `role="checkbox" tabindex="0" aria-checked="${selected}" aria-label="${escapeHTML(`${item.title}, ${categoryName(item.category)}, ${item.topic}`)}"`
+      : "";
+    return `<article class="reviewed-item-card ${cardLayout} ${selectionClass} ${selectedClass}" data-reviewed-item-id="${escapeHTML(item.id)}" ${selectionAttributes}>
+      ${isSign ? signArt(item) : ""}
+      <span class="reviewed-item-meta">${escapeHTML(categoryName(item.category))} · ${escapeHTML(item.topic)}</span>
+      <strong>${escapeHTML(item.title)}</strong>
+      <span class="reviewed-item-preview">${escapeHTML(preview(item))}</span>
+      ${reviewedSelectionMode ? `<span class="reviewed-item-selection-mark" aria-hidden="true">${selected ? "✓" : ""}</span>` : ""}
+    </article>`;
+  }).join("");
+}
+
+function openReviewedItemsDialog(trigger) {
+  reviewedItemsTrigger = trigger;
+  reviewedSelectionMode = false;
+  selectedReviewedItems.clear();
+  renderReviewedItemsDialog();
+  document.querySelector("#reviewed-items-dialog").showModal();
+}
+
+function unmarkSelectedReviewedItems() {
+  const selectedItems = bank.filter((item) => (
+    selectedReviewedItems.has(item.id) && progress.reviewed.includes(item.id)
+  ));
+  if (!selectedItems.length) return;
+
+  const shownTitles = selectedItems.slice(0, 5).map((item) => item.title);
+  const hiddenCount = selectedItems.length - shownTitles.length;
+  const moreText = hiddenCount > 0
+    ? `\n${t("reviewedItemsMore").replace("{count}", String(hiddenCount))}`
+    : "";
+  const confirmation = `${t("reviewedItemsConfirm").replace("{count}", String(selectedItems.length))}\n\n${shownTitles.join("\n")}${moreText}`;
+  if (!window.confirm(confirmation)) return;
+
+  const selectedIds = new Set(selectedItems.map((item) => item.id));
+  const previousReviewed = progress.reviewed;
+  progress.reviewed = previousReviewed.filter((id) => !selectedIds.has(id));
+  if (!saveProgress()) {
+    progress.reviewed = previousReviewed;
+    updateDashboardProgress();
+    return;
+  }
+
+  reviewedSelectionMode = false;
+  selectedReviewedItems.clear();
+  renderLessons();
+  renderSigns();
+  renderProgress();
+  renderReviewedItemsDialog();
+  showToast(t("reviewedItemsUnmarked"));
+}
+
+function toggleReviewedItemSelection(card) {
+  if (!reviewedSelectionMode) return;
+  const item = bank.find((entry) => entry.id === card.dataset.reviewedItemId);
+  if (!item) return;
+  if (selectedReviewedItems.has(item.id)) selectedReviewedItems.delete(item.id);
+  else selectedReviewedItems.add(item.id);
+  renderReviewedItemsDialog();
+  [...document.querySelectorAll("#reviewed-items-list [data-reviewed-item-id]")]
+    .find((entry) => entry.dataset.reviewedItemId === item.id)
+    ?.focus();
 }
 
 function assistantCopy() {
@@ -1829,6 +1958,14 @@ const clearSignScrollRevealDelay = (event) => {
 document.querySelector("#sign-grid").addEventListener("transitionend", clearSignScrollRevealDelay);
 document.querySelector("#sign-grid").addEventListener("transitioncancel", clearSignScrollRevealDelay);
 document.querySelector("#dialog-close").addEventListener("click", closeDetail);
+const reviewedItemsDialog = document.querySelector("#reviewed-items-dialog");
+document.querySelector("#reviewed-items-close").addEventListener("click", () => reviewedItemsDialog.close());
+reviewedItemsDialog.addEventListener("close", () => {
+  reviewedSelectionMode = false;
+  selectedReviewedItems.clear();
+  (document.querySelector("#open-reviewed-items") || reviewedItemsTrigger)?.focus();
+  reviewedItemsTrigger = null;
+});
 const detailDialog = document.querySelector("#detail-dialog");
 const detailContent = document.querySelector("#detail-content");
 detailDialog.addEventListener("cancel", (event) => {
@@ -1862,6 +1999,36 @@ document.querySelector("#activity-list").addEventListener("click", (event) => {
   if (!button) return;
   const session = progress.sessions[Number(button.dataset.sessionIndex)];
   if (session) openSessionSummary(session);
+});
+document.querySelector("#progress-overview").addEventListener("click", (event) => {
+  const trigger = event.target.closest("#open-reviewed-items");
+  if (trigger) openReviewedItemsDialog(trigger);
+});
+document.querySelector("#reviewed-type-filters").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-reviewed-filter]");
+  if (!button) return;
+  reviewedItemsFilter = button.dataset.reviewedFilter;
+  renderReviewedItemsDialog();
+  document.querySelector(`#reviewed-type-filters [data-reviewed-filter="${reviewedItemsFilter}"]`)?.focus();
+});
+document.querySelector("#reviewed-selection-toggle").addEventListener("click", () => {
+  if (reviewedSelectionMode && selectedReviewedItems.size) {
+    unmarkSelectedReviewedItems();
+    return;
+  }
+  reviewedSelectionMode = !reviewedSelectionMode;
+  if (!reviewedSelectionMode) selectedReviewedItems.clear();
+  renderReviewedItemsDialog();
+});
+document.querySelector("#reviewed-items-list").addEventListener("click", (event) => {
+  const card = event.target.closest("[data-reviewed-item-id]");
+  if (card) toggleReviewedItemSelection(card);
+});
+document.querySelector("#reviewed-items-list").addEventListener("keydown", (event) => {
+  const card = event.target.closest("[data-reviewed-item-id]");
+  if (!card || (event.key !== "Enter" && event.key !== " ")) return;
+  event.preventDefault();
+  toggleReviewedItemSelection(card);
 });
 
 document.querySelector("#language-switch").addEventListener("click", () => {

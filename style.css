@@ -420,6 +420,41 @@ html[data-theme="dark"] .filter-select-wrap select option { color: #000; }
 .activity-score strong { font-size: 12px; font-weight: 750; }
 .activity-empty { padding: 22px 7px; color: var(--muted); font-size: 11px; text-align: center; }
 
+.progress-stat-button { width: 100%; color: inherit; cursor: pointer; font: inherit; text-align: left; transition: border-color .16s,background .16s; }
+.progress-stat-button:hover { border-color: var(--blue); background: var(--raised); }
+.reviewed-dialog { width: min(1100px,calc(100vw - 32px)); max-height: min(88dvh,900px); }
+.reviewed-dialog-heading { padding: 0 34px 14px 0; }
+.reviewed-dialog-heading .section-kicker { color: var(--blue); font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; }
+.reviewed-dialog-heading h2 { margin: 6px 0; font-size: clamp(1.5rem,3vw,2rem); }
+.reviewed-dialog-heading p { margin: 0; color: var(--muted); line-height: 1.5; }
+.reviewed-toolbar { display: grid; grid-template-columns: minmax(0,1fr) minmax(180px,220px); align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.reviewed-filter-tabs { display: flex; grid-column: 1; grid-row: 1; flex-wrap: nowrap; gap: 7px; }
+.reviewed-selection-controls { display: flex; grid-column: 2; grid-row: 1; align-items: flex-end; justify-self: end; flex-direction: column; gap: 8px; }
+.reviewed-selected-count[hidden], .reviewed-selection-hint[hidden] { display: none; }
+.reviewed-selected-count { color: var(--muted); font-size: 13px; }
+.reviewed-selection-hint { margin: 0; color: var(--muted); font-size: 13px; }
+.reviewed-items-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 11px; padding-top: 15px; }
+.reviewed-item-card { position: relative; display: grid; min-width: 0; align-content: start; gap: 8px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; text-align: left; transition: border-color .16s,background .16s,box-shadow .16s; }
+.reviewed-item-card.is-select-mode { cursor: pointer; }
+.reviewed-item-card.is-select-mode:hover { border-color: var(--control-border); box-shadow: var(--shadow); }
+.reviewed-item-card.is-selected { border-color: var(--blue); background: var(--blue-soft); box-shadow: 0 0 0 2px var(--blue-soft); }
+.reviewed-item-card .sign-art { width: 52px; height: 52px; margin: 0; }
+.reviewed-item-card.is-road-sign .sign-image { width: 44px; height: 44px; }
+.reviewed-item-card.is-road-sign { grid-template-columns: minmax(0,1fr) 52px; align-items: start; }
+.reviewed-item-card.is-road-sign .sign-art { grid-column: 2; grid-row: 1 / span 2; justify-self: end; }
+.reviewed-item-card.is-road-sign .sign-shape { scale: .82; }
+.reviewed-item-card.is-road-sign .reviewed-item-meta { grid-column: 1; grid-row: 1; padding-right: 0; }
+.reviewed-item-card.is-road-sign > strong { grid-column: 1; grid-row: 2; min-height: 32px; padding-right: 0; font-size: 18px; line-height: 1.25; }
+.reviewed-item-card.is-road-sign .reviewed-item-preview { grid-column: 1 / -1; grid-row: 3; }
+.reviewed-item-meta { min-width: 0; padding-right: 30px; color: var(--muted); font-size: 11px; font-weight: 650; }
+.reviewed-item-card > strong { padding-right: 28px; font-size: 15px; line-height: 1.35; }
+.reviewed-item-preview { color: var(--muted); font-size: 13px; line-height: 1.5; }
+.reviewed-item-selection-mark { position: absolute; top: 12px; right: 12px; display: grid; width: 23px; height: 23px; place-items: center; border: 1px solid var(--control-border); border-radius: 50%; background: var(--surface); color: var(--surface); font-size: 13px; font-weight: 800; }
+.reviewed-item-card.is-road-sign .reviewed-item-selection-mark { right: auto; left: 12px; }
+.reviewed-item-card.is-road-sign.is-select-mode .reviewed-item-meta { padding-left: 30px; }
+.reviewed-item-card.is-selected .reviewed-item-selection-mark { border-color: var(--blue); background: var(--blue); color: var(--on-primary); }
+.reviewed-items-empty { grid-column: 1 / -1; padding: 28px 12px; color: var(--muted); text-align: center; }
+
 .detail-dialog { position: fixed; width: min(570px,calc(100vw - 28px)); max-height: min(84vh,760px); padding: 24px; overflow: auto; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); box-shadow: var(--shadow-popover); }
 .detail-dialog::backdrop { background: rgba(21,32,49,.42); }
 .detail-dialog[open] { animation: detail-dialog-pop-in 280ms cubic-bezier(.16,1,.3,1); }
@@ -512,6 +547,11 @@ html[data-theme="dark"] .filter-select-wrap select option { color: #000; }
   .practice-aside p,.practice-stat,.practice-aside .text-button { grid-column: 1 / -1; }
 }
 
+@media (max-width: 720px) {
+  .reviewed-toolbar { grid-template-columns: minmax(0,1fr) auto; align-items: start; }
+  .reviewed-filter-tabs { grid-column: 1 / -1; grid-row: 2; overflow-x: auto; }
+  .reviewed-selection-controls { grid-column: 2; grid-row: 1; }
+}
 @media (max-width: 540px) {
   .section-intro { align-items: baseline; }
   .lesson-grid { grid-template-columns: minmax(0,1fr); }
@@ -527,6 +567,7 @@ html[data-theme="dark"] .filter-select-wrap select option { color: #000; }
   .session-question-row { grid-template-columns: 24px minmax(0,1fr); }
   .session-question-row small { grid-column: 2; }
   .detail-dialog, .detail-dialog.is-lesson-detail, .detail-dialog.is-session-summary { padding: var(--space-4); }
+  .reviewed-items-grid { grid-template-columns: minmax(0,1fr); }
 }
 
 .theme-switch {

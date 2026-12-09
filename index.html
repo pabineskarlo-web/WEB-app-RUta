@@ -8,9 +8,9 @@
     <title>RUTA — Road Utility for Traffic Awareness</title>
     <link rel="icon" type="image/png" href="pics%20for%20Ruta%20Web%20App/ruta_logo.png" />
     <link rel="manifest" href="manifest.json" />
-    <link rel="stylesheet" href="style.css?v=65" />
+    <link rel="stylesheet" href="style.css?v=70" />
     <script src="question-bank.js" defer></script>
-    <script src="script.js?v=65" defer></script>
+    <script src="script.js?v=70" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#page-content" data-i18n="skipToContent">Skip to content</a>
@@ -250,6 +250,23 @@
     <dialog class="detail-dialog" id="detail-dialog" aria-labelledby="detail-title">
       <button class="dialog-close" id="dialog-close" type="button" aria-label="Close details" data-i18n-label="closeDetails" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       <div id="detail-content"></div>
+    </dialog>
+    <dialog class="detail-dialog reviewed-dialog" id="reviewed-items-dialog" aria-labelledby="reviewed-items-title">
+      <button class="dialog-close" id="reviewed-items-close" type="button" aria-label="Close" data-i18n-label="closeDetails" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      <header class="reviewed-dialog-heading">
+        <span class="section-kicker" id="reviewed-items-count" aria-live="polite"></span>
+        <h2 id="reviewed-items-title"></h2>
+        <p id="reviewed-items-description"></p>
+      </header>
+      <div class="reviewed-toolbar">
+        <div class="reviewed-filter-tabs" id="reviewed-type-filters" role="group"></div>
+        <div class="reviewed-selection-controls">
+          <button class="button button-outline" id="reviewed-selection-toggle" type="button" aria-pressed="false"></button>
+          <span class="reviewed-selected-count" id="reviewed-selected-count" aria-live="polite" hidden></span>
+          <p class="reviewed-selection-hint" id="reviewed-selection-hint" hidden></p>
+        </div>
+      </div>
+      <div class="reviewed-items-grid" id="reviewed-items-list" aria-live="polite"></div>
     </dialog>
     <dialog class="confirm-dialog" id="stop-exam-dialog" aria-labelledby="stop-exam-title" aria-describedby="stop-exam-message">
       <div class="confirm-dialog-icon" aria-hidden="true">!</div>
