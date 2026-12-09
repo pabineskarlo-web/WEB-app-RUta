@@ -3,8 +3,8 @@
 RUTA is an offline-friendly road-safety learning guide. When served from
 localhost, its AI assistant uses Ollama locally. On Firebase Hosting, it uses
 Firebase AI Logic with the Gemini Developer API. Hosted chat sends the user's
-messages and learning-progress context to Google; RUTA does not save chat
-conversations.
+messages, relevant RUTA lesson and road-sign content, and learning-progress
+context to Google; RUTA does not save chat conversations.
 
 ## Deploy the static app with Firebase Hosting
 
@@ -91,8 +91,9 @@ RUTA no longer uses it.
 
 On localhost, the Python server sends chat requests only to the local Ollama
 service at `127.0.0.1:11434`; downloading the model requires internet access
-once, but inference runs locally. On Firebase Hosting, prompts and the included
-learning-progress context are sent to Google through Firebase AI Logic. RUTA
+once, but inference runs locally. On Firebase Hosting, prompts, relevant RUTA
+lesson and road-sign content, and the included learning-progress context are
+sent to Google through Firebase AI Logic. RUTA
 does not persist chat histories. Review Google's current Gemini Developer API
 data terms and free-tier quotas before sharing the hosted site. Verify
 road-safety and legal information with current official guidance.

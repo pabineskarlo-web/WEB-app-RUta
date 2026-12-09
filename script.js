@@ -38,7 +38,7 @@ const assistantTranslations = {
     placeholder: "Ask about lessons or RUTA...",
     send: "Send message",
     disclaimerLocal: "Your messages and lesson progress are processed locally by Ollama on this computer. Learning guidance only; follow current official traffic guidance.",
-    disclaimerFirebase: "Your chat and learning-progress context are sent to Google Gemini through Firebase AI Logic. Learning guidance only; follow current official traffic guidance.",
+    disclaimerFirebase: "Your chat, relevant RUTA lesson and road-sign content, and learning-progress context are sent to Google Gemini through Firebase AI Logic. Learning guidance only; follow current official traffic guidance.",
     welcome: "Hi! I can help you choose a lesson, understand your progress, or find your way around RUTA. What would you like to learn?",
     suggestions: [
       ["Where should I start?", "Where should I start learning?"],
@@ -71,7 +71,7 @@ const assistantTranslations = {
     placeholder: "Magtanong tungkol sa aralin o RUTA...",
     send: "Ipadala ang mensahe",
     disclaimerLocal: "Pinoproseso nang lokal ng Ollama sa computer na ito ang iyong mga mensahe at progreso. Gabay lamang; sundin ang kasalukuyang opisyal na gabay sa trapiko.",
-    disclaimerFirebase: "Ipinapadala sa Google Gemini sa pamamagitan ng Firebase AI Logic ang chat at konteksto ng progreso mo. Gabay lamang; sundin ang kasalukuyang opisyal na gabay sa trapiko.",
+    disclaimerFirebase: "Ipinapadala sa Google Gemini sa pamamagitan ng Firebase AI Logic ang chat, kaugnay na nilalaman ng aralin at senyas sa RUTA, at konteksto ng progreso mo. Gabay lamang; sundin ang kasalukuyang opisyal na gabay sa trapiko.",
     welcome: "Kumusta! Matutulungan kitang pumili ng aralin, unawain ang iyong progreso, o maglibot sa RUTA. Ano ang gusto mong matutuhan?",
     suggestions: [
       ["Saan ako magsisimula?", "Saan ako dapat magsimulang mag-aral?"],
@@ -1506,6 +1506,65 @@ function assistantContext() {
   };
 }
 
+const assistantSearchStopWords = new Set([
+  "a", "an", "and", "are", "about", "be", "can", "could", "did", "do", "does", "for",
+  "how", "i", "in", "is", "it", "me", "my", "of", "on", "or", "please", "should", "tell",
+  "that", "the", "this", "to", "was", "we", "were", "what", "when", "where", "which",
+  "why", "with", "would", "you", "your", "ang", "ano", "at", "ba", "bakit", "ikaw",
+  "ito", "iyon", "ko", "kumusta", "mga", "mo", "na", "ng", "niya", "para", "paano",
+  "po", "sa", "saan", "tungkol",
+]);
+
+function assistantSearchTerms(value) {
+  const normalized = value.toLocaleLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  const words = normalized.match(/[a-z0-9]+/g) || [];
+  return new Set(words.filter((word) => word.length > 2 && !assistantSearchStopWords.has(word)));
+}
+
+function firebaseRelevantContent(query) {
+  const queryTerms = assistantSearchTerms(query);
+  if (!queryTerms.size) return [];
+
+  return bank.map((item) => {
+    const titleTerms = assistantSearchTerms(`${item.title} ${item.topic || ""}`);
+    const categoryTerms = assistantSearchTerms(item.category);
+    const detailTerms = assistantSearchTerms(`${item.english || ""} ${item.filipino || ""} ${item.note || ""}`);
+    const score = [...queryTerms].reduce((total, term) => (
+      total
+      + (titleTerms.has(term) ? 5 : 0)
+      + (categoryTerms.has(term) ? 2 : 0)
+      + (detailTerms.has(term) ? 1 : 0)
+    ), 0);
+    return { item, score };
+  })
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 4)
+    .map(({ item }) => ({
+      title: item.title,
+      topic: item.topic,
+      category: item.category,
+      english: item.english,
+      filipino: item.filipino,
+      note: item.note || "",
+    }));
+}
+
+function firebaseAssistantContext(query) {
+  return {
+    ...assistantContext(),
+    availableRoadSigns: signItems.map((item) => ({
+      title: item.title,
+      topic: item.topic,
+      category: categoryName(item.category),
+      reviewed: progress.reviewed.includes(item.id),
+    })),
+    relevantContent: firebaseRelevantContent(query),
+  };
+}
+
 function setAssistantBusy(busy) {
   assistantBusy = busy;
   document.querySelector("#assistant-form").setAttribute("aria-busy", String(busy));
@@ -1539,10 +1598,10 @@ async function sendAssistantMessage(text) {
       if (!response.ok) throw new Error(result.error || assistantCopy().failed);
       reply = result.reply;
     } else {
-      const { hasFirebaseAIConfiguration } = await import("./firebase-ai-config.js?v=37");
+      const { hasFirebaseAIConfiguration } = await import("./firebase-ai-config.js?v=65");
       if (!hasFirebaseAIConfiguration()) throw new Error(assistantCopy().health.firebaseSetupNeeded);
-      const { generateFirebaseReply } = await import("./firebase-ai.js?v=37");
-      reply = await generateFirebaseReply(messages, assistantContext());
+      const { generateFirebaseReply } = await import("./firebase-ai.js?v=65");
+      reply = await generateFirebaseReply(messages, firebaseAssistantContext(message));
     }
     if (typeof reply !== "string" || !reply.trim()) throw new Error(assistantCopy().invalidReply);
     assistantConversation.push({ role: "model", text: reply });
@@ -1577,7 +1636,7 @@ async function checkAssistantAvailability() {
       if (!navigator.onLine) {
         assistantHealthState = "firebaseUnavailable";
       } else {
-        const { hasFirebaseAIConfiguration } = await import("./firebase-ai-config.js?v=37");
+        const { hasFirebaseAIConfiguration } = await import("./firebase-ai-config.js?v=65");
         assistantHealthState = hasFirebaseAIConfiguration() ? "ready" : "firebaseSetupNeeded";
       }
     } catch (error) {
