@@ -1,8 +1,4 @@
-<<<<<<< HEAD
-const APP_VERSION = "40";
-=======
-const APP_VERSION = "37";
->>>>>>> 7092bfd279ca5c6d862ba355ce37049c9190a358
+const APP_VERSION = "58";
 const CACHE_NAME = `ruta-road-guide-v${APP_VERSION}`;
 const SIGN_IMAGES = [
   "ic_2_3_distance.png",

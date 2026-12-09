@@ -257,6 +257,7 @@ let offlineState = "offlineChecking";
 let assistantConversation = [];
 let assistantOpen = false;
 let assistantFullscreen = false;
+let assistantFullscreenAnimation = null;
 let assistantBusy = false;
 let assistantHealthState = "checking";
 let assistantModel = "qwen2.5:1.5b";
@@ -526,11 +527,16 @@ function focusHeading(heading) {
 function setView(view) {
   const section = document.getElementById(`view-${view}`);
   if (!section) return;
-  const homeView = document.querySelector("#view-home");
-  homeView.classList.remove("is-revealing");
-  if (view === "home") {
-    void homeView.offsetWidth;
-    homeView.classList.add("is-revealing");
+  const revealViews = {
+    home: document.querySelector("#view-home"),
+    learn: document.querySelector("#view-learn"),
+    signs: document.querySelector("#view-signs"),
+  };
+  Object.values(revealViews).forEach((revealView) => revealView.classList.remove("is-revealing"));
+  const revealView = revealViews[view];
+  if (revealView) {
+    void revealView.offsetWidth;
+    revealView.classList.add("is-revealing");
   }
   currentView = view;
   document.querySelectorAll(".view").forEach((section) => section.classList.toggle("is-visible", section.id === `view-${view}`));
@@ -546,6 +552,8 @@ function setView(view) {
   if (view === "practice") renderPractice();
   focusHeading(section.querySelector("h1"));
   window.scrollTo(0, 0);
+  if (view === "learn") observeLessonCards(true);
+  if (view === "signs") observeSignCards();
 }
 
 function renderPracticeCategories() {
@@ -576,7 +584,90 @@ function matchesSearch(item, search) {
   return fields.some((field) => field?.toLocaleLowerCase().includes(search));
 }
 
-function renderLessons() {
+let lessonRevealObserver = null;
+let signRevealObserver = null;
+let lastLessonScrollY = window.scrollY;
+let lessonScrollDirection = "down";
+
+window.addEventListener("scroll", () => {
+  const currentScrollY = window.scrollY;
+  if (currentScrollY !== lastLessonScrollY) {
+    lessonScrollDirection = currentScrollY < lastLessonScrollY ? "up" : "down";
+    lastLessonScrollY = currentScrollY;
+  }
+}, { passive: true });
+
+function observeLessonCards(staggerVisibleCards = false) {
+  if (!("IntersectionObserver" in window)) return;
+  if (!lessonRevealObserver) {
+    lessonRevealObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.style.setProperty(
+            "--scroll-reveal-offset",
+            lessonScrollDirection === "up" ? "-14px" : "14px",
+          );
+          entry.target.classList.add("is-scroll-visible");
+        } else {
+          entry.target.classList.remove("is-scroll-visible");
+        }
+      });
+    }, { threshold: 0.12 });
+    document.querySelector("#view-learn").classList.add("has-scroll-reveal");
+  } else {
+    lessonRevealObserver.disconnect();
+  }
+  let visibleCardIndex = 0;
+  document.querySelectorAll("#lesson-grid > .lesson-card").forEach((card) => {
+    card.classList.remove("is-scroll-visible");
+    const bounds = card.getBoundingClientRect();
+    const isInViewport = bounds.bottom > 0
+      && bounds.top < window.innerHeight
+      && bounds.right > 0
+      && bounds.left < window.innerWidth;
+    if (staggerVisibleCards && isInViewport) {
+      card.classList.add("is-filter-reveal-pending");
+      card.style.setProperty("--filter-reveal-delay", `${visibleCardIndex * 55}ms`);
+      visibleCardIndex += 1;
+    }
+    lessonRevealObserver.observe(card);
+  });
+}
+
+function observeSignCards() {
+  if (!("IntersectionObserver" in window)) return;
+  if (!signRevealObserver) {
+    signRevealObserver = new IntersectionObserver((entries) => {
+      entries.filter((entry) => !entry.isIntersecting).forEach((entry) => {
+        entry.target.classList.remove("is-scroll-visible");
+        entry.target.style.removeProperty("--sign-scroll-reveal-delay");
+      });
+      const entering = entries.filter((entry) => entry.isIntersecting).sort((left, right) => {
+        const topOrder = left.boundingClientRect.top - right.boundingClientRect.top;
+        if (topOrder) return topOrder;
+        return left.boundingClientRect.left - right.boundingClientRect.left;
+      });
+      entering.forEach((entry, index) => {
+        entry.target.style.setProperty(
+          "--sign-scroll-reveal-offset",
+          lessonScrollDirection === "up" ? "-14px" : "14px",
+        );
+        entry.target.style.setProperty("--sign-scroll-reveal-delay", `${index * 55}ms`);
+        entry.target.classList.add("is-scroll-visible");
+      });
+    }, { threshold: 0.12 });
+    document.querySelector("#view-signs").classList.add("has-scroll-reveal");
+  } else {
+    signRevealObserver.disconnect();
+  }
+  document.querySelectorAll("#sign-grid > .sign-card").forEach((card) => {
+    card.classList.remove("is-scroll-visible");
+    card.style.removeProperty("--sign-scroll-reveal-delay");
+    signRevealObserver.observe(card);
+  });
+}
+
+function renderLessons(staggerVisibleCards = false) {
   const search = document.querySelector("#learn-search").value.trim().toLocaleLowerCase();
   visibleLessons = lessonItems.filter((item) => {
     const categoryMatches = currentCategory === "all" || item.category === currentCategory;
@@ -592,6 +683,7 @@ function renderLessons() {
   }).join("");
   document.querySelector("#learn-empty").hidden = visibleLessons.length > 0;
   document.querySelector("#learn-total").textContent = `${visibleLessons.length} ${t("lesson")}${language === "en" && visibleLessons.length !== 1 ? "s" : ""}`;
+  observeLessonCards(staggerVisibleCards);
 }
 
 function renderSignCategoryFilters() {
@@ -683,6 +775,7 @@ function renderSigns() {
   document.querySelector("#sign-empty").hidden = visible.length > 0;
   document.querySelector("#reset-sign-filters").hidden = !search && currentSignCategory === "all";
   document.querySelector("#signs-total").textContent = `${visible.length} ${t("sign")}${language === "en" && visible.length !== 1 ? "s" : ""}`;
+  observeSignCards();
 }
 
 function openDetail(item, trigger = document.activeElement) {
@@ -1277,12 +1370,26 @@ function addAssistantMessage(role, text, isWelcome = false) {
 }
 
 function setAssistantOpen(open, returnFocus = false) {
-  if (!open) setAssistantFullscreen(false);
+  const panel = document.querySelector("#assistant-panel");
+  const launcher = document.querySelector("#assistant-launcher");
+  const closingFullscreen = !open && assistantFullscreen;
+  if (closingFullscreen) setAssistantFullscreen(false, false);
   assistantOpen = open;
-  document.querySelector("#assistant-panel").hidden = !open;
-  document.querySelector("#assistant-launcher").setAttribute("aria-expanded", String(open));
+  launcher.setAttribute("aria-expanded", String(open));
   document.querySelector("#assistant-widget").classList.toggle("is-open", open);
   renderAssistantLabels();
+  if (open) {
+    panel.hidden = false;
+    panel.inert = false;
+    panel.classList.remove("is-closing", "is-closing-fullscreen");
+    setAssistantPanelOrigin(panel, launcher);
+    panel.classList.add("is-opening");
+  } else {
+    panel.inert = true;
+    panel.classList.remove("is-opening");
+    setAssistantPanelOrigin(panel, launcher);
+    panel.classList.add(closingFullscreen ? "is-closing-fullscreen" : "is-closing");
+  }
   if (open) {
     const focusTarget = desktopLayout.matches && !assistantBusy ? "#assistant-input" : "#assistant-close";
     document.querySelector(focusTarget).focus();
@@ -1293,9 +1400,62 @@ function setAssistantOpen(open, returnFocus = false) {
   }
 }
 
-function setAssistantFullscreen(fullscreen) {
+function setAssistantPanelOrigin(panel, launcher) {
+  const panelBounds = panel.getBoundingClientRect();
+  const launcherBounds = launcher.getBoundingClientRect();
+  panel.style.setProperty("--assistant-origin-x", `${launcherBounds.left + launcherBounds.width / 2 - panelBounds.left}px`);
+  panel.style.setProperty("--assistant-origin-y", `${launcherBounds.top + launcherBounds.height / 2 - panelBounds.top}px`);
+}
+
+document.querySelector("#assistant-panel").addEventListener("animationend", (event) => {
+  const panel = event.currentTarget;
+  if (event.target !== panel) return;
+  if (event.animationName === "assistant-panel-expand" && assistantOpen) {
+    panel.classList.remove("is-opening");
+  } else if (
+    ["assistant-panel-collapse", "assistant-fullscreen-collapse"].includes(event.animationName)
+    && !assistantOpen
+  ) {
+    panel.hidden = true;
+    panel.classList.remove("is-closing", "is-closing-fullscreen");
+  }
+});
+
+function setAssistantFullscreen(fullscreen, animate = true) {
+  const panel = document.querySelector("#assistant-panel");
+  const startBounds = panel.getBoundingClientRect();
+  const startRadius = getComputedStyle(panel).borderTopLeftRadius;
+  if (assistantFullscreenAnimation) {
+    assistantFullscreenAnimation.cancel();
+    assistantFullscreenAnimation = null;
+  }
+  panel.style.removeProperty("transform-origin");
+  panel.classList.remove("is-opening");
   assistantFullscreen = fullscreen;
-  document.querySelector("#assistant-panel").classList.toggle("is-fullscreen", fullscreen);
+  panel.classList.toggle("is-fullscreen", fullscreen);
+  const endBounds = panel.getBoundingClientRect();
+  const endRadius = getComputedStyle(panel).borderTopLeftRadius;
+  if (animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches && panel.animate) {
+    panel.style.transformOrigin = "top left";
+    const animation = panel.animate([
+      {
+        transform: `translate(${startBounds.left - endBounds.left}px, ${startBounds.top - endBounds.top}px) scale(${startBounds.width / endBounds.width}, ${startBounds.height / endBounds.height})`,
+        borderRadius: startRadius,
+      },
+      { transform: "none", borderRadius: endRadius },
+    ], {
+      duration: 480,
+      easing: "cubic-bezier(.2,.8,.2,1)",
+      fill: "both",
+    });
+    assistantFullscreenAnimation = animation;
+    animation.onfinish = () => {
+      if (assistantFullscreenAnimation !== animation) return;
+      animation.cancel();
+      assistantFullscreenAnimation = null;
+      panel.style.removeProperty("transform-origin");
+    };
+  }
   document.querySelector(".app-shell").inert = fullscreen;
   if (!document.querySelector("#sidebar").classList.contains("is-open")) document.querySelector(".skip-link").inert = fullscreen;
   const button = document.querySelector("#assistant-fullscreen");
@@ -1437,6 +1597,19 @@ async function checkAssistantAvailability() {
 document.querySelector("#assistant-launcher").addEventListener("click", () => {
   setAssistantOpen(!assistantOpen, true);
 });
+const heroVideo = document.querySelector("#hero-video");
+if (heroVideo) {
+  const reducedMotionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const updateHeroVideoPlayback = () => {
+    if (reducedMotionPreference.matches) {
+      heroVideo.pause();
+      return;
+    }
+    heroVideo.play().catch((error) => console.error("RUTA hero video playback failed:", error));
+  };
+  updateHeroVideoPlayback();
+  reducedMotionPreference.addEventListener("change", updateHeroVideoPlayback);
+}
 const assistantFullscreenButton = document.querySelector("#assistant-fullscreen");
 if (assistantFullscreenButton) {
   assistantFullscreenButton.addEventListener("click", () => {
@@ -1523,14 +1696,14 @@ document.querySelector("#topic-shortcuts").addEventListener("click", (event) => 
   currentCategory = button.dataset.category;
   document.querySelector("#learn-category").value = currentCategory;
   renderTopicFilters();
-  renderLessons();
+  renderLessons(true);
   document.querySelector('#topic-shortcuts [aria-pressed="true"]').focus();
 });
 
 document.querySelector("#learn-category").addEventListener("change", (event) => {
   currentCategory = event.target.value;
   renderTopicFilters();
-  renderLessons();
+  renderLessons(true);
 });
 document.querySelector("#practice-category").addEventListener("change", (event) => {
   practiceCategory = event.target.value;
@@ -1544,7 +1717,7 @@ document.querySelector("#reset-lesson-filters").addEventListener("click", () => 
   document.querySelector("#learn-category").value = "all";
   document.querySelector("#learn-search").value = "";
   renderTopicFilters();
-  renderLessons();
+  renderLessons(true);
   document.querySelector("#learn-search").focus();
 });
 document.querySelector("#reset-sign-filters").addEventListener("click", () => {
@@ -1567,10 +1740,25 @@ document.querySelector("#lesson-grid").addEventListener("click", (event) => {
   const card = event.target.closest("[data-item-id]");
   if (card) openDetail(bank.find((item) => item.id === card.dataset.itemId), card);
 });
+const clearLessonFilterRevealDelay = (event) => {
+  const card = event.target.closest(".lesson-card.is-filter-reveal-pending");
+  if (event.target !== card || event.propertyName !== "opacity") return;
+  card.classList.remove("is-filter-reveal-pending");
+  card.style.removeProperty("--filter-reveal-delay");
+};
+document.querySelector("#lesson-grid").addEventListener("transitionend", clearLessonFilterRevealDelay);
+document.querySelector("#lesson-grid").addEventListener("transitioncancel", clearLessonFilterRevealDelay);
 document.querySelector("#sign-grid").addEventListener("click", (event) => {
   const card = event.target.closest("[data-item-id]");
   if (card) openDetail(bank.find((item) => item.id === card.dataset.itemId), card);
 });
+const clearSignScrollRevealDelay = (event) => {
+  const card = event.target.closest(".sign-card");
+  if (event.target !== card || event.propertyName !== "opacity") return;
+  card.style.removeProperty("--sign-scroll-reveal-delay");
+};
+document.querySelector("#sign-grid").addEventListener("transitionend", clearSignScrollRevealDelay);
+document.querySelector("#sign-grid").addEventListener("transitioncancel", clearSignScrollRevealDelay);
 document.querySelector("#dialog-close").addEventListener("click", closeDetail);
 document.querySelector("#detail-dialog").addEventListener("click", (event) => {
   if (event.target !== event.currentTarget) return;
