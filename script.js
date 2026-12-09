@@ -7,6 +7,7 @@ const legacySessionGapMs = 10 * 60 * 1000;
 const examDoubleClickDelayMs = 500;
 const assistantHistoryLimit = 21;
 const assistantConversationLimit = 42;
+const usesLocalOllama = ["localhost", "127.0.0.1", "::1"].includes(window.location.hostname);
 const sentenceSegmenter = typeof Intl.Segmenter === "function"
   ? new Intl.Segmenter("en", { granularity: "sentence" })
   : null;
@@ -20,11 +21,14 @@ const assistantTranslations = {
     title: "RUTA learning assistant",
     status: "Here to help you learn",
     health: {
-      checking: "Checking chat server...",
+      checking: "Checking AI assistant...",
       ready: "Local AI assistant ready",
       ollamaUnavailable: "Ollama isn't running — start Ollama to chat",
       modelMissing: "Model missing — run ollama pull {model}",
       serverUnavailable: "Can't reach chat server — use the URL printed by python server.py",
+      firebaseReady: "Gemini AI configured",
+      firebaseSetupNeeded: "Set up App Check to use online AI",
+      firebaseUnavailable: "Gemini AI is unavailable — check your connection",
     },
     launcher: "Open RUTA learning assistant",
     minimize: "Minimize chat",
@@ -33,7 +37,8 @@ const assistantTranslations = {
     inputLabel: "Ask RUTA a question",
     placeholder: "Ask about lessons or RUTA...",
     send: "Send message",
-    disclaimer: "Your messages and lesson progress are processed locally by Ollama on this computer. Learning guidance only; follow current official traffic guidance.",
+    disclaimerLocal: "Your messages and lesson progress are processed locally by Ollama on this computer. Learning guidance only; follow current official traffic guidance.",
+    disclaimerFirebase: "Your chat and learning-progress context are sent to Google Gemini through Firebase AI Logic. Learning guidance only; follow current official traffic guidance.",
     welcome: "Hi! I can help you choose a lesson, understand your progress, or find your way around RUTA. What would you like to learn?",
     suggestions: [
       ["Where should I start?", "Where should I start learning?"],
@@ -49,11 +54,14 @@ const assistantTranslations = {
     title: "Katulong sa pag-aaral ng RUTA",
     status: "Handang tumulong sa pag-aaral",
     health: {
-      checking: "Sinusuri ang chat server...",
+      checking: "Sinusuri ang AI assistant...",
       ready: "Handa na ang lokal na AI assistant",
       ollamaUnavailable: "Hindi tumatakbo ang Ollama — buksan ito para makipag-chat",
       modelMissing: "Wala ang model — patakbuhin ang ollama pull {model}",
       serverUnavailable: "Hindi maabot ang chat server — gamitin ang URL mula sa python server.py",
+      firebaseReady: "Naka-configure ang Gemini AI",
+      firebaseSetupNeeded: "I-set up ang App Check para magamit ang online AI",
+      firebaseUnavailable: "Hindi maabot ang Gemini AI — suriin ang koneksyon",
     },
     launcher: "Buksan ang katulong sa pag-aaral ng RUTA",
     minimize: "Isara ang chat",
@@ -62,7 +70,8 @@ const assistantTranslations = {
     inputLabel: "Magtanong sa RUTA",
     placeholder: "Magtanong tungkol sa aralin o RUTA...",
     send: "Ipadala ang mensahe",
-    disclaimer: "Pinoproseso nang lokal ng Ollama sa computer na ito ang iyong mga mensahe at progreso. Gabay lamang; sundin ang kasalukuyang opisyal na gabay sa trapiko.",
+    disclaimerLocal: "Pinoproseso nang lokal ng Ollama sa computer na ito ang iyong mga mensahe at progreso. Gabay lamang; sundin ang kasalukuyang opisyal na gabay sa trapiko.",
+    disclaimerFirebase: "Ipinapadala sa Google Gemini sa pamamagitan ng Firebase AI Logic ang chat at konteksto ng progreso mo. Gabay lamang; sundin ang kasalukuyang opisyal na gabay sa trapiko.",
     welcome: "Kumusta! Matutulungan kitang pumili ng aralin, unawain ang iyong progreso, o maglibot sa RUTA. Ano ang gusto mong matutuhan?",
     suggestions: [
       ["Saan ako magsisimula?", "Saan ako dapat magsimulang mag-aral?"],
@@ -1224,10 +1233,12 @@ function renderAssistantLabels() {
   const copy = assistantCopy();
   document.querySelector("#assistant-title").textContent = copy.title;
   document.querySelector("#assistant-status").textContent = assistantHealthState === "checking" ? copy.health.checking
-    : assistantHealthState === "ready" ? copy.health.ready
+    : assistantHealthState === "ready" ? (usesLocalOllama ? copy.health.ready : copy.health.firebaseReady)
       : assistantHealthState === "ollamaUnavailable" ? copy.health.ollamaUnavailable
         : assistantHealthState === "modelMissing" ? copy.health.modelMissing.replace("{model}", assistantModel)
-          : assistantHealthState === "serverUnavailable" ? copy.health.serverUnavailable : copy.status;
+          : assistantHealthState === "firebaseSetupNeeded" ? copy.health.firebaseSetupNeeded
+            : assistantHealthState === "firebaseUnavailable" ? copy.health.firebaseUnavailable
+              : assistantHealthState === "serverUnavailable" ? copy.health.serverUnavailable : copy.status;
   document.querySelector("#assistant-input").placeholder = copy.placeholder;
   document.querySelector('label[for="assistant-input"]').textContent = copy.inputLabel;
   document.querySelector("#assistant-send").setAttribute("aria-label", copy.send);
@@ -1239,7 +1250,8 @@ function renderAssistantLabels() {
     fullscreenButton.setAttribute("title", fullscreenLabel);
     fullscreenButton.setAttribute("aria-pressed", String(assistantFullscreen));
   }
-  document.querySelector("#assistant-disclaimer").textContent = copy.disclaimer;
+  document.querySelector("#assistant-disclaimer").textContent = usesLocalOllama
+    ? copy.disclaimerLocal : copy.disclaimerFirebase;
   const launcher = document.querySelector("#assistant-launcher");
   launcher.setAttribute("aria-label", assistantOpen ? copy.minimize : copy.launcher);
   launcher.title = assistantOpen ? copy.minimize : t("askRuta");
@@ -1346,23 +1358,35 @@ async function sendAssistantMessage(text) {
   try {
     const messages = assistantConversation.slice(-assistantHistoryLimit);
     if (messages[0]?.role === "model") messages.shift();
-    const response = await fetch("/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages, context: assistantContext() }),
-    });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || assistantCopy().failed);
-    if (typeof result.reply !== "string" || !result.reply.trim()) throw new Error(assistantCopy().invalidReply);
-    assistantConversation.push({ role: "model", text: result.reply });
+    let reply;
+    if (usesLocalOllama) {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages, context: assistantContext() }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || assistantCopy().failed);
+      reply = result.reply;
+    } else {
+      const { hasFirebaseAIConfiguration } = await import("./firebase-ai-config.js?v=37");
+      if (!hasFirebaseAIConfiguration()) throw new Error(assistantCopy().health.firebaseSetupNeeded);
+      const { generateFirebaseReply } = await import("./firebase-ai.js?v=37");
+      reply = await generateFirebaseReply(messages, assistantContext());
+    }
+    if (typeof reply !== "string" || !reply.trim()) throw new Error(assistantCopy().invalidReply);
+    assistantConversation.push({ role: "model", text: reply });
     if (assistantConversation.length > assistantConversationLimit) {
       assistantConversation.splice(0, assistantConversation.length - assistantConversationLimit);
     }
-    addAssistantMessage("model", result.reply);
+    addAssistantMessage("model", reply);
   } catch (error) {
     console.error("RUTA learning assistant request failed:", error);
     assistantConversation.pop();
-    addAssistantMessage("model", error instanceof TypeError ? assistantCopy().serverUnavailable : error.message || assistantCopy().failed);
+    const connectionError = error instanceof TypeError
+      ? (usesLocalOllama ? assistantCopy().health.serverUnavailable : assistantCopy().health.firebaseUnavailable)
+      : error.message || assistantCopy().failed;
+    addAssistantMessage("model", connectionError);
   } finally {
     typing.remove();
     setAssistantBusy(false);
@@ -1378,6 +1402,22 @@ function initializeAssistant() {
 }
 
 async function checkAssistantAvailability() {
+  if (!usesLocalOllama) {
+    try {
+      if (!navigator.onLine) {
+        assistantHealthState = "firebaseUnavailable";
+      } else {
+        const { hasFirebaseAIConfiguration } = await import("./firebase-ai-config.js?v=37");
+        assistantHealthState = hasFirebaseAIConfiguration() ? "ready" : "firebaseSetupNeeded";
+      }
+    } catch (error) {
+      console.error("RUTA Firebase AI configuration check failed:", error);
+      assistantHealthState = "firebaseUnavailable";
+    }
+    renderAssistantLabels();
+    return;
+  }
+
   try {
     const response = await fetch("/api/health", { cache: "no-store" });
     if (!response.ok) throw new Error("Chat server health check failed.");
@@ -1387,7 +1427,8 @@ async function checkAssistantAvailability() {
       ? !health.ollamaAvailable ? "ollamaUnavailable"
         : health.modelInstalled ? "ready" : "modelMissing"
       : "serverUnavailable";
-  } catch {
+  } catch (error) {
+    console.error("RUTA local assistant health check failed:", error);
     assistantHealthState = "serverUnavailable";
   }
   renderAssistantLabels();

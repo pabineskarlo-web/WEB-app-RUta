@@ -1,0 +1,17 @@
+{
+  "hosting": {
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**",
+      ".env.example",
+      ".github/**",
+      ".tsupgrader/**",
+      "README.md",
+      "server.py",
+      "test-chat.ps1",
+      "test_server.py"
+    ]
+  }
+}
