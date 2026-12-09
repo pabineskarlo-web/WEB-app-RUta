@@ -785,7 +785,8 @@ function openDetail(item, trigger = document.activeElement) {
   detailLanguage = language;
   const dialog = document.querySelector("#detail-dialog");
   dialog.classList.toggle("is-lesson-detail", item.category !== "Road signs");
-  dialog.classList.remove("is-session-summary");
+  dialog.classList.remove("is-session-summary", "is-closing");
+  document.querySelector("#detail-content").classList.remove("is-slide-next", "is-slide-previous");
   renderDetail();
   if (!dialog.open) dialog.showModal();
 }
@@ -809,7 +810,7 @@ function renderDetail() {
     <div class="detail-body" lang="${detailLanguage === "tl" ? "fil" : "en"}">${escapeHTML(detailText)}</div>
     ${item.note ? `<div class="detail-note"><strong>${escapeHTML(t("ltoNote"))}</strong>${escapeHTML(item.note)}</div>` : ""}
     ${item.category === "Laws and penalties" ? `<p class="law-disclaimer">${escapeHTML(t("disclaimer"))}</p>` : ""}
-    <div class="detail-actions"><button class="button button-outline" id="detail-done">${escapeHTML(t("close"))}</button><button class="button ${reviewed ? "button-outline" : "button-primary"}" id="mark-reviewed" ${reviewed ? "disabled" : ""}>${escapeHTML(reviewed ? t("alreadyReviewed") : t("markReviewed"))}</button></div>
+    <div class="detail-actions"><button class="button button-outline" id="detail-done">${escapeHTML(t("close"))}</button><button class="button ${reviewed ? "button-outline is-reviewed" : "button-primary"}" id="mark-reviewed" ${reviewed ? "disabled" : ""}>${escapeHTML(reviewed ? t("alreadyReviewed") : t("markReviewed"))}</button></div>
     ${previous || next ? `<div class="detail-pagination">${previous ? `<button class="button button-outline" id="detail-previous" type="button">${escapeHTML(t("previousLesson"))}</button>` : ""}${next ? `<button class="button button-outline" id="detail-next" type="button">${escapeHTML(t("nextLesson"))}</button>` : ""}</div>` : ""}`;
   document.querySelectorAll("[data-detail-language]").forEach((button) => {
     button.addEventListener("click", () => {
@@ -823,21 +824,28 @@ function renderDetail() {
     if (!progress.reviewed.includes(item.id)) progress.reviewed.push(item.id);
     const saved = saveProgress();
     renderDetail();
+    document.querySelector("#mark-reviewed").classList.add("is-review-flash");
     document.querySelector("#detail-done").focus();
     if (saved) showToast(t("reviewedToast"));
   });
   [[previous, "#detail-previous"], [next, "#detail-next"]].forEach(([lesson, selector]) => {
     document.querySelector(selector)?.addEventListener("click", () => {
+      const detailContent = document.querySelector("#detail-content");
+      detailContent.classList.remove("is-slide-next", "is-slide-previous");
+      void detailContent.offsetWidth;
       currentDetail = lesson;
       renderDetail();
       document.querySelector("#detail-dialog").scrollTop = 0;
+      detailContent.classList.add(selector === "#detail-next" ? "is-slide-next" : "is-slide-previous");
       focusHeading(document.querySelector("#detail-title"));
     });
   });
 }
 
 function closeDetail() {
-  document.querySelector("#detail-dialog").close();
+  const dialog = document.querySelector("#detail-dialog");
+  if (!dialog.open || dialog.classList.contains("is-closing")) return;
+  dialog.classList.add("is-closing");
 }
 
 function openSessionSummary(session) {
@@ -871,6 +879,8 @@ function openSessionSummary(session) {
     : `<p class="session-details-unavailable">${escapeHTML(t("olderSessionDetails"))}</p>`;
   const dialog = document.querySelector("#detail-dialog");
   dialog.classList.remove("is-lesson-detail");
+  dialog.classList.remove("is-closing");
+  document.querySelector("#detail-content").classList.remove("is-slide-next", "is-slide-previous");
   dialog.classList.add("is-session-summary");
   document.querySelector("#detail-content").innerHTML = `
     <div class="detail-heading"><span class="lesson-meta">${escapeHTML(typeLabel)}${session.completed === false ? ` · ${escapeHTML(t("inProgress"))}` : ""}</span><h2 id="detail-title">${escapeHTML(category)}</h2></div>
@@ -1760,13 +1770,26 @@ const clearSignScrollRevealDelay = (event) => {
 document.querySelector("#sign-grid").addEventListener("transitionend", clearSignScrollRevealDelay);
 document.querySelector("#sign-grid").addEventListener("transitioncancel", clearSignScrollRevealDelay);
 document.querySelector("#dialog-close").addEventListener("click", closeDetail);
-document.querySelector("#detail-dialog").addEventListener("click", (event) => {
+const detailDialog = document.querySelector("#detail-dialog");
+const detailContent = document.querySelector("#detail-content");
+detailDialog.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  closeDetail();
+});
+detailDialog.addEventListener("animationend", (event) => {
+  if (event.target === detailContent && event.animationName.startsWith("detail-content-slide-")) {
+    detailContent.classList.remove("is-slide-next", "is-slide-previous");
+  } else if (event.target === detailDialog && event.animationName === "detail-dialog-pop-out" && detailDialog.open) {
+    detailDialog.close();
+  }
+});
+detailDialog.addEventListener("click", (event) => {
   if (event.target !== event.currentTarget) return;
   const bounds = event.currentTarget.getBoundingClientRect();
   if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) closeDetail();
 });
-document.querySelector("#detail-dialog").addEventListener("close", (event) => {
-  event.currentTarget.classList.remove("is-lesson-detail", "is-session-summary");
+detailDialog.addEventListener("close", (event) => {
+  event.currentTarget.classList.remove("is-lesson-detail", "is-session-summary", "is-closing");
   const itemId = detailTrigger?.dataset.itemId;
   if (currentDetail?.category === "Road signs") renderSigns();
   else if (currentDetail) renderLessons();
