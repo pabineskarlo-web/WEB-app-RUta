@@ -8,9 +8,9 @@
     <title>RUTA — Road Utility for Traffic Awareness</title>
     <link rel="icon" type="image/png" href="pics%20for%20Ruta%20Web%20App/ruta_logo.png" />
     <link rel="manifest" href="manifest.json" />
-    <link rel="stylesheet" href="style.css?v=74" />
+    <link rel="stylesheet" href="style.css?v=100" />
     <script src="question-bank.js" defer></script>
-    <script src="script.js?v=74" defer></script>
+    <script src="script.js?v=100" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#page-content" data-i18n="skipToContent">Skip to content</a>
@@ -209,7 +209,10 @@
                 <p class="exam-note" data-i18n="examNote">Practice tool only — not an official LTO examination.</p>
               </div>
             </div>
-            <div class="exam-session" id="exam-session" hidden></div>
+            <div class="exam-session-layout" id="exam-session-layout" hidden>
+              <div class="exam-session" id="exam-session"></div>
+              <div class="exam-navigation" id="exam-navigation"></div>
+            </div>
             <div class="exam-results" id="exam-results" hidden></div>
           </section>
 

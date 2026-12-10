@@ -557,10 +557,14 @@ function focusHeading(heading) {
 function setView(view) {
   const section = document.getElementById(`view-${view}`);
   if (!section) return;
+  const enteringPractice = view === "practice" && currentView !== "practice";
   const revealViews = {
     home: document.querySelector("#view-home"),
     learn: document.querySelector("#view-learn"),
     signs: document.querySelector("#view-signs"),
+    practice: document.querySelector("#view-practice"),
+    exam: document.querySelector("#view-exam"),
+    progress: document.querySelector("#view-progress"),
   };
   Object.values(revealViews).forEach((revealView) => revealView.classList.remove("is-revealing"));
   const revealView = revealViews[view];
@@ -579,7 +583,7 @@ function setView(view) {
   document.querySelector("#breadcrumb-current").textContent = viewLabels[view][language];
   if (!desktopNavigation) setNavigationOpen(false);
   if (view === "progress") renderProgress();
-  if (view === "practice") renderPractice();
+  if (view === "practice") renderPractice(enteringPractice ? "entry" : "");
   focusHeading(section.querySelector("h1"));
   window.scrollTo(0, 0);
   if (view === "learn") observeLessonCards(true);
@@ -660,8 +664,11 @@ function matchesSearch(item, search) {
 
 let lessonRevealObserver = null;
 let signRevealObserver = null;
+let reviewedItemsRevealObserver = null;
 let lastLessonScrollY = window.scrollY;
 let lessonScrollDirection = "down";
+let lastReviewedItemsScrollTop = 0;
+let reviewedItemsScrollDirection = "down";
 
 window.addEventListener("scroll", () => {
   const currentScrollY = window.scrollY;
@@ -885,7 +892,7 @@ function renderDetail() {
     <div class="detail-body" lang="${detailLanguage === "tl" ? "fil" : "en"}">${escapeHTML(detailText)}</div>
     ${item.note ? `<div class="detail-note"><strong>${escapeHTML(t("ltoNote"))}</strong>${escapeHTML(item.note)}</div>` : ""}
     ${item.category === "Laws and penalties" ? `<p class="law-disclaimer">${escapeHTML(t("disclaimer"))}</p>` : ""}
-    <div class="detail-actions"><button class="button button-outline" id="detail-done">${escapeHTML(t("close"))}</button><button class="button ${reviewed ? "button-outline is-reviewed" : "button-primary"}" id="mark-reviewed" ${reviewed ? "disabled" : ""}>${escapeHTML(reviewed ? t("alreadyReviewed") : t("markReviewed"))}</button></div>
+    <div class="detail-actions"><button class="button ${reviewed ? "button-outline is-reviewed" : "button-primary"}" id="mark-reviewed" ${reviewed ? "disabled" : ""}>${escapeHTML(reviewed ? t("alreadyReviewed") : t("markReviewed"))}</button></div>
     ${previous || next ? `<div class="detail-pagination">${previous ? `<button class="button button-outline" id="detail-previous" type="button">${escapeHTML(t(isSign ? "previousSign" : "previousLesson"))}</button>` : ""}${next ? `<button class="button button-outline" id="detail-next" type="button">${escapeHTML(t(isSign ? "nextSign" : "nextLesson"))}</button>` : ""}</div>` : ""}`;
   document.querySelectorAll("[data-detail-language]").forEach((button) => {
     button.addEventListener("click", () => {
@@ -894,13 +901,12 @@ function renderDetail() {
       document.querySelector(`[data-detail-language="${detailLanguage}"]`).focus();
     });
   });
-  document.querySelector("#detail-done").addEventListener("click", closeDetail);
   document.querySelector("#mark-reviewed").addEventListener("click", () => {
     if (!progress.reviewed.includes(item.id)) progress.reviewed.push(item.id);
     const saved = saveProgress();
     renderDetail();
     document.querySelector("#mark-reviewed").classList.add("is-review-flash");
-    document.querySelector("#detail-done").focus();
+    focusHeading(document.querySelector("#detail-title"));
     if (saved) showToast(t("reviewedToast"));
   });
   [[previous, "#detail-previous"], [next, "#detail-next"]].forEach(([adjacentItem, selector]) => {
@@ -1004,26 +1010,21 @@ function savePracticeSession() {
   saveProgress();
 }
 
-function renderPractice(animateTopicChange = false) {
+function renderPractice(transition = "") {
   const practiceCard = document.querySelector("#practice-card");
-  if (animateTopicChange) {
-    practiceCard.classList.remove("is-topic-reveal");
-    void practiceCard.offsetWidth;
-  }
   if (!practiceState) practiceState = createPracticeState();
   const questionCount = practiceState.questions.length;
   document.querySelector("#scenario-count").textContent = questionCount;
   if (practiceState.finished || practiceState.index >= questionCount) {
     practiceState.finished = true;
     practiceCard.innerHTML = `
-      <div class="practice-completion">
+      <div class="practice-completion ${transition === "next" ? "is-practice-slide-item" : transition === "entry" ? "is-practice-staggered-item" : ""}">
         <span class="section-kicker">${escapeHTML(t("practiceComplete"))}</span>
         <h2>${escapeHTML(categoryName(practiceState.category) || t("allTopics"))}</h2>
         <p>${escapeHTML(t("practiceScore"))}</p>
         <strong class="practice-final-score">${practiceState.score} / ${questionCount}</strong>
         <button class="button button-primary" id="restart-practice">${escapeHTML(t("restartPractice"))}</button>
       </div>`;
-    if (animateTopicChange) practiceCard.classList.add("is-topic-reveal");
     document.querySelector("#restart-practice").addEventListener("click", () => {
       practiceState = createPracticeState();
       renderPractice();
@@ -1038,20 +1039,26 @@ function renderPractice(animateTopicChange = false) {
     if (answered && index === question.correctIndex) stateClass = "is-correct";
     else if (answered && index === question.selected) stateClass = "is-incorrect";
     const answerStatus = stateClass === "is-correct" ? t("answerStatusCorrect") : stateClass ? t("answerStatusIncorrect") : "";
-    return `<button class="answer-option ${stateClass}" data-answer-index="${index}" aria-pressed="${question.selected === index}" ${answered ? "disabled" : ""}><span class="answer-letter">${String.fromCharCode(65 + index)}</span><span>${escapeHTML(textFor(item, "english"))}${answerStatus ? `<strong class="answer-status">${escapeHTML(answerStatus)}</strong>` : ""}</span></button>`;
+    const revealClass = transition === "entry" || transition === "topic" ? "is-practice-answer-reveal" : "";
+    const slideClass = transition === "next" ? "is-practice-slide-item" : "";
+    return `<button class="answer-option ${stateClass} ${revealClass} ${slideClass}" style="--answer-index:${index}" data-answer-index="${index}" aria-pressed="${question.selected === index}" ${answered ? "disabled" : ""}><span class="answer-letter">${String.fromCharCode(65 + index)}</span><span>${escapeHTML(textFor(item, "english"))}${answerStatus ? `<strong class="answer-status">${escapeHTML(answerStatus)}</strong>` : ""}</span></button>`;
   }).join("");
   const feedback = answered
-    ? `<div class="answer-feedback"><h3 id="practice-feedback">${escapeHTML(t(question.selected === question.correctIndex ? "correct" : "incorrect"))}</h3>${escapeHTML(textFor(question.item, "english"))}${question.item.note ? `<p><strong>${escapeHTML(t("learningNote"))}:</strong> ${escapeHTML(question.item.note)}</p>` : ""}</div>`
+    ? `<h3 id="practice-feedback">${escapeHTML(t(question.selected === question.correctIndex ? "correct" : "incorrect"))}</h3>${escapeHTML(textFor(question.item, "english"))}${question.item.note ? `<p><strong>${escapeHTML(t("learningNote"))}:</strong> ${escapeHTML(question.item.note)}</p>` : ""}`
     : "";
   const advanceLabel = practiceState.index === questionCount - 1 ? t("finishPractice") : t("nextQuestion");
+  const contentClass = transition === "next" ? "is-question-slide-next" : "";
+  const revealClass = transition === "entry" || transition === "topic" ? "is-practice-staggered" : "";
+  const itemMotionClass = revealClass ? "is-practice-staggered-item" : contentClass ? "is-practice-slide-item" : "";
   practiceCard.innerHTML = `
-    <div class="practice-meta"><strong>${escapeHTML(categoryName(question.item.category))}</strong><span class="scenario-number" id="practice-position">${escapeHTML(t("scenarioProgress"))} · ${practiceState.index + 1} / ${questionCount}</span></div>
-    <progress class="practice-progress" max="${questionCount}" value="${practiceState.index + 1}" aria-labelledby="practice-position"></progress>
-    <div class="practice-question-box"><h2>${escapeHTML(questionPrompt(question.item))}</h2></div>
-    <div class="answer-list">${answerOptions}</div>
-    ${feedback}
-    ${answered ? `<div class="practice-controls"><button class="button button-primary" id="advance-practice">${escapeHTML(advanceLabel)} <span aria-hidden="true">→</span></button></div>` : ""}`;
-  if (animateTopicChange) practiceCard.classList.add("is-topic-reveal");
+    <div class="practice-question-content ${contentClass} ${revealClass}">
+      <div class="practice-meta ${itemMotionClass}"><strong>${escapeHTML(categoryName(question.item.category))}</strong><span class="scenario-number" id="practice-position">${escapeHTML(t("scenarioProgress"))} · ${practiceState.index + 1} / ${questionCount}</span></div>
+      <progress class="practice-progress ${itemMotionClass}" max="${questionCount}" value="${practiceState.index + 1}" aria-labelledby="practice-position"></progress>
+      <div class="practice-question-box ${itemMotionClass}"><h2>${escapeHTML(questionPrompt(question.item))}</h2></div>
+      <div class="answer-list">${answerOptions}</div>
+      ${feedback ? `<div class="answer-feedback ${itemMotionClass}">${feedback}</div>` : ""}
+      ${answered ? `<div class="practice-controls ${itemMotionClass}"><button class="button button-primary" id="advance-practice">${escapeHTML(advanceLabel)} <span aria-hidden="true">→</span></button></div>` : ""}
+    </div>`;
   document.querySelectorAll(".answer-option").forEach((button) => {
     button.addEventListener("click", () => {
       if (question.selected !== null) return;
@@ -1065,7 +1072,7 @@ function renderPractice(animateTopicChange = false) {
   const advanceButton = document.querySelector("#advance-practice");
   if (advanceButton) advanceButton.addEventListener("click", () => {
     practiceState.index += 1;
-    renderPractice();
+    renderPractice("next");
     focusHeading(document.querySelector("#practice-card h2"));
   });
 }
@@ -1086,8 +1093,8 @@ function startExam(mode = "mock", questionCount = examQuestionCount) {
   if (mode === "blitz") startBlitzQuestionTimer(questions[0]);
   document.querySelector("#exam-intro").hidden = true;
   document.querySelector("#exam-results").hidden = true;
-  document.querySelector("#exam-session").hidden = false;
-  renderExamQuestion();
+  document.querySelector("#exam-session-layout").hidden = false;
+  renderExamQuestion("start");
   focusHeading(document.querySelector(".exam-question"));
   examState.timer = window.setInterval(updateExamTimer, mode === "blitz" ? 250 : 1000);
 }
@@ -1168,33 +1175,36 @@ function handleBlitzTimeout() {
   }
   examState.index += 1;
   startBlitzQuestionTimer(examState.questions[examState.index]);
-  const focusWasInExam = document.querySelector("#exam-session").contains(document.activeElement);
-  renderExamQuestion();
+  const focusWasInExam = document.querySelector("#exam-session-layout").contains(document.activeElement);
+  renderExamQuestion("next");
   if (focusWasInExam) focusHeading(document.querySelector(".exam-question"));
 }
 
-function renderExamQuestion() {
+function renderExamQuestion(transition = "") {
   if (!examState || examState.finished) return;
   const { questions, index, mode } = examState;
+  const transitionClass = transition ? ` is-exam-slide-${transition}` : "";
+  const choiceTransitionClass = transition ? ` is-exam-choice-slide-${transition}` : "";
   const question = questions[index];
   const answered = questions.filter((item) => item.selected !== null).length;
   const timerLabel = t(mode === "blitz" ? "questionTimerLabel" : "examTimerLabel");
   const timerSeconds = mode === "blitz" ? examState.questionSecondsRemaining : examState.secondsRemaining;
   const timerIsLow = mode === "blitz" ? timerSeconds <= 5 : timerSeconds <= 300;
   document.querySelector("#exam-session").innerHTML = `
+    <div class="exam-question-content${transitionClass}">
     <div class="exam-topline"><span class="exam-progress-label" id="exam-position">${escapeHTML(t("question"))} <strong>${index + 1}</strong> ${escapeHTML(t("of"))} ${questions.length} · ${answered} ${language === "en" ? "answered" : "nasagot"}</span><div class="exam-session-actions">${mode === "blitz" ? `<span class="exam-mode-badge">${escapeHTML(t("blitzSession"))}</span>` : ""}<span class="exam-clock"><span class="exam-timer-label" id="exam-timer-label">${escapeHTML(timerLabel)}</span><span class="exam-timer ${timerIsLow ? "is-low" : ""}" id="exam-timer" role="timer" aria-labelledby="exam-timer-label">${formatTime(timerSeconds)}</span></span><button class="exam-stop-button" id="exam-stop" type="button">${escapeHTML(t("stopExam"))}</button></div></div>
     <progress class="exam-progress-track" max="${questions.length}" value="${index + 1}" aria-labelledby="exam-position"></progress>
     <h2 class="exam-question">${escapeHTML(questionPrompt(question.item))}</h2>
     <div class="exam-choice-list">${question.options.map((option, optionIndex) => {
       const selected = question.selected === optionIndex;
-      return `<button class="exam-choice ${selected ? "is-selected" : ""}" data-exam-option="${optionIndex}" aria-pressed="${selected}"><span class="answer-letter">${String.fromCharCode(65 + optionIndex)}</span><span>${escapeHTML(textFor(option, "english"))}</span><span class="exam-choice-indicator" aria-hidden="true">${selected ? "✓" : ""}</span></button>`;
+      return `<button class="exam-choice ${selected ? "is-selected" : ""}${choiceTransitionClass}" style="--exam-choice-index:${optionIndex}" data-exam-option="${optionIndex}" aria-pressed="${selected}"><span class="answer-letter">${String.fromCharCode(65 + optionIndex)}</span><span>${escapeHTML(textFor(option, "english"))}</span><span class="exam-choice-indicator" aria-hidden="true">${selected ? "✓" : ""}</span></button>`;
     }).join("")}</div>
-    <div class="exam-bottom"><span>${questions.length - answered} ${escapeHTML(t("unanswered"))}</span><div class="exam-bottom-actions">
-      ${mode === "mock" ? `<button class="button button-outline" id="exam-previous" ${index === 0 ? "disabled" : ""}>← ${escapeHTML(t("previous"))}</button>` : ""}
-      ${index < questions.length - 1
-        ? `<button class="button button-primary" id="exam-next">${escapeHTML(t("next"))} →</button>`
-        : `<button class="button button-primary" id="exam-submit">${escapeHTML(t("submitExam"))}</button>`}
-    </div></div>`;
+    <div class="exam-bottom"><span>${questions.length - answered} ${escapeHTML(t("unanswered"))}</span></div></div>`;
+  document.querySelector("#exam-navigation").innerHTML = `
+    ${index < questions.length - 1
+      ? `<button class="button button-primary" id="exam-next">${escapeHTML(t("next"))} →</button>`
+      : `<button class="button button-primary" id="exam-submit">${escapeHTML(t("submitExam"))}</button>`}
+    ${mode === "mock" ? `<button class="button button-outline" id="exam-previous" ${index === 0 ? "disabled" : ""}>← ${escapeHTML(t("previous"))}</button>` : ""}`;
   document.querySelectorAll("[data-exam-option]").forEach((button) => {
     button.addEventListener("click", (event) => {
       if (!examState || examState.finished) return;
@@ -1224,7 +1234,7 @@ function renderExamQuestion() {
   if (previousButton) previousButton.addEventListener("click", () => {
     examState.lastOptionClick = null;
     if (examState.index > 0) examState.index -= 1;
-    renderExamQuestion();
+    renderExamQuestion("previous");
     focusHeading(document.querySelector(".exam-question"));
   });
   document.querySelector("#exam-stop").addEventListener("click", () => {
@@ -1247,7 +1257,7 @@ function advanceExamQuestion() {
   examState.lastOptionClick = null;
   examState.index += 1;
   if (examState.mode === "blitz") startBlitzQuestionTimer(examState.questions[examState.index]);
-  renderExamQuestion();
+  renderExamQuestion("next");
   focusHeading(document.querySelector(".exam-question"));
 }
 
@@ -1317,7 +1327,7 @@ function renderExamResults(score, timeUp) {
   const missed = examState.questions.filter((question) => question.selected !== question.correctIndex);
   const unanswered = examState.questions.filter((question) => question.selected === null).length;
   const examModeLabel = examState.mode === "blitz" ? t("blitzSession") : t("examSession");
-  document.querySelector("#exam-session").hidden = true;
+  document.querySelector("#exam-session-layout").hidden = true;
   document.querySelector("#exam-results").hidden = false;
   document.querySelector("#exam-results").innerHTML = `
     <div class="result-heading"><span class="exam-mode-badge">${escapeHTML(examModeLabel)}</span><h2>${escapeHTML(t(timeUp ? "examTimeUp" : "examResultsTitle"))}</h2><strong class="result-score">${percentage}%</strong><p>${score} / ${examState.questions.length} ${escapeHTML(t("scoreLabel"))} · ${missed.length - unanswered} ${escapeHTML(t("sessionIncorrect").toLocaleLowerCase())} · ${unanswered} ${escapeHTML(t("unanswered"))}</p><p>${missed.length === 0 ? escapeHTML(t("allCorrect")) : escapeHTML(t("reviewMistakes"))}</p></div>
@@ -1331,7 +1341,7 @@ function resetExamView() {
   if (examState && examState.timer) window.clearInterval(examState.timer);
   examState = null;
   document.querySelector("#exam-intro").hidden = false;
-  document.querySelector("#exam-session").hidden = true;
+  document.querySelector("#exam-session-layout").hidden = true;
   document.querySelector("#exam-results").hidden = true;
   focusHeading(document.querySelector("#exam-intro h2"));
 }
@@ -1444,6 +1454,7 @@ function renderReviewedItemsDialog() {
   const list = document.querySelector("#reviewed-items-list");
   if (!visibleItems.length) {
     list.innerHTML = `<p class="reviewed-items-empty">${escapeHTML(reviewedItems.length ? t("reviewedItemsNoMatch") : t("reviewedItemsNoItems"))}</p>`;
+    observeReviewedItemCards();
     return;
   }
   list.innerHTML = visibleItems.map((item) => {
@@ -1463,14 +1474,66 @@ function renderReviewedItemsDialog() {
       ${reviewedSelectionMode ? `<span class="reviewed-item-selection-mark" aria-hidden="true">${selected ? "✓" : ""}</span>` : ""}
     </article>`;
   }).join("");
+  observeReviewedItemCards();
+}
+
+function observeReviewedItemCards() {
+  const dialog = document.querySelector("#reviewed-items-dialog");
+  const list = document.querySelector("#reviewed-items-list");
+  if (!dialog.open) return;
+  const cards = list.querySelectorAll(".reviewed-item-card");
+  if (!cards.length) {
+    reviewedItemsRevealObserver?.disconnect();
+    list.classList.remove("has-scroll-reveal");
+    return;
+  }
+  if (!("IntersectionObserver" in window)) {
+    list.classList.remove("has-scroll-reveal");
+    return;
+  }
+  if (!reviewedItemsRevealObserver) {
+    reviewedItemsRevealObserver = new IntersectionObserver((entries) => {
+      entries.filter((entry) => !entry.isIntersecting).forEach((entry) => {
+        entry.target.classList.remove("is-scroll-visible");
+        entry.target.style.removeProperty("--reviewed-scroll-reveal-delay");
+      });
+      const entering = entries.filter((entry) => entry.isIntersecting).sort((left, right) => {
+        const topOrder = left.boundingClientRect.top - right.boundingClientRect.top;
+        if (topOrder) return topOrder;
+        return left.boundingClientRect.left - right.boundingClientRect.left;
+      });
+      entering.forEach((entry, index) => {
+        entry.target.style.setProperty(
+          "--reviewed-scroll-reveal-offset",
+          reviewedItemsScrollDirection === "up" ? "-14px" : "14px",
+        );
+        entry.target.style.setProperty("--reviewed-scroll-reveal-delay", `${index * 55}ms`);
+        entry.target.classList.add("is-scroll-visible");
+      });
+    }, { root: dialog, threshold: 0.12 });
+  }
+  reviewedItemsRevealObserver.disconnect();
+  list.classList.add("has-scroll-reveal");
+  cards.forEach((card) => {
+    card.classList.remove("is-scroll-visible");
+    card.style.removeProperty("--reviewed-scroll-reveal-delay");
+    reviewedItemsRevealObserver.observe(card);
+  });
 }
 
 function openReviewedItemsDialog(trigger) {
   reviewedItemsTrigger = trigger;
   reviewedSelectionMode = false;
   selectedReviewedItems.clear();
+  const dialog = document.querySelector("#reviewed-items-dialog");
+  dialog.classList.remove("is-revealing");
+  lastReviewedItemsScrollTop = dialog.scrollTop;
+  reviewedItemsScrollDirection = "down";
   renderReviewedItemsDialog();
-  document.querySelector("#reviewed-items-dialog").showModal();
+  dialog.showModal();
+  void dialog.offsetWidth;
+  dialog.classList.add("is-revealing");
+  observeReviewedItemCards();
 }
 
 function unmarkSelectedReviewedItems() {
@@ -1543,10 +1606,16 @@ function toggleReviewedItemSelection(card) {
   if (!item) return;
   if (selectedReviewedItems.has(item.id)) selectedReviewedItems.delete(item.id);
   else selectedReviewedItems.add(item.id);
-  renderReviewedItemsDialog();
-  [...document.querySelectorAll("#reviewed-items-list [data-reviewed-item-id]")]
-    .find((entry) => entry.dataset.reviewedItemId === item.id)
-    ?.focus();
+  const isSelected = selectedReviewedItems.has(item.id);
+  card.classList.toggle("is-selected", isSelected);
+  card.setAttribute("aria-checked", String(isSelected));
+  const selectionMark = card.querySelector(".reviewed-item-selection-mark");
+  if (selectionMark) selectionMark.textContent = isSelected ? "✓" : "";
+  document.querySelector("#reviewed-selected-count").textContent = t("reviewedItemsSelectedCount")
+    .replace("{count}", String(selectedReviewedItems.size));
+  card.classList.remove("is-selection-changing");
+  void card.offsetWidth;
+  card.classList.add("is-selection-changing");
 }
 
 function assistantCopy() {
@@ -1999,7 +2068,7 @@ document.querySelector("#practice-category").addEventListener("change", (event) 
   practiceCategory = event.target.value;
   renderPracticeCategories();
   practiceState = createPracticeState();
-  renderPractice(true);
+  renderPractice("topic");
 });
 const practiceTopicPicker = document.querySelector("#practice-topic-picker");
 const practiceTopicToggle = document.querySelector("#practice-category-toggle");
@@ -2042,9 +2111,7 @@ document.addEventListener("pointerdown", (event) => {
   if (!practiceTopicPicker.contains(event.target)) closePracticeCategoryMenu();
 });
 document.querySelector("#practice-card").addEventListener("animationend", (event) => {
-  if (event.target === event.currentTarget && event.animationName === "practice-topic-reveal") {
-    event.currentTarget.classList.remove("is-topic-reveal");
-  }
+  event.target.classList.remove("is-practice-staggered-item", "is-practice-slide-item", "is-practice-answer-reveal");
 });
 document.querySelector("#learn-search").addEventListener("input", renderLessons);
 document.querySelector("#sign-search").addEventListener("input", renderSigns);
@@ -2095,10 +2162,32 @@ const clearSignScrollRevealDelay = (event) => {
 };
 document.querySelector("#sign-grid").addEventListener("transitionend", clearSignScrollRevealDelay);
 document.querySelector("#sign-grid").addEventListener("transitioncancel", clearSignScrollRevealDelay);
-document.querySelector("#dialog-close").addEventListener("click", closeDetail);
 const reviewedItemsDialog = document.querySelector("#reviewed-items-dialog");
+const reviewedItemsList = document.querySelector("#reviewed-items-list");
+const clearReviewedScrollRevealDelay = (event) => {
+  const card = event.target.closest(".reviewed-item-card");
+  if (event.target !== card || event.propertyName !== "opacity") return;
+  card.style.removeProperty("--reviewed-scroll-reveal-delay");
+};
+reviewedItemsList.addEventListener("transitionend", clearReviewedScrollRevealDelay);
+reviewedItemsList.addEventListener("transitioncancel", clearReviewedScrollRevealDelay);
+reviewedItemsList.addEventListener("animationend", (event) => {
+  if (event.target.matches(".reviewed-item-card") && event.animationName === "reviewed-item-selection-pulse") {
+    event.target.classList.remove("is-selection-changing");
+  }
+});
+document.querySelector("#dialog-close").addEventListener("click", closeDetail);
 document.querySelector("#reviewed-items-close").addEventListener("click", () => reviewedItemsDialog.close());
+reviewedItemsDialog.addEventListener("scroll", () => {
+  const currentScrollTop = reviewedItemsDialog.scrollTop;
+  if (currentScrollTop !== lastReviewedItemsScrollTop) {
+    reviewedItemsScrollDirection = currentScrollTop < lastReviewedItemsScrollTop ? "up" : "down";
+    lastReviewedItemsScrollTop = currentScrollTop;
+  }
+}, { passive: true });
 reviewedItemsDialog.addEventListener("close", () => {
+  reviewedItemsRevealObserver?.disconnect();
+  reviewedItemsDialog.classList.remove("is-revealing");
   reviewedSelectionMode = false;
   selectedReviewedItems.clear();
   (document.querySelector("#open-reviewed-items") || reviewedItemsTrigger)?.focus();
@@ -2199,7 +2288,14 @@ document.querySelector("#language-switch").addEventListener("click", () => {
 
 document.querySelector("#theme-switch").addEventListener("click", () => {
   darkMode = !darkMode;
-  applyTheme();
+  if (
+    typeof document.startViewTransition === "function"
+    && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    document.startViewTransition(applyTheme);
+  } else {
+    applyTheme();
+  }
   savePreference(themeStorageKey, darkMode ? "dark" : "light");
 });
 
