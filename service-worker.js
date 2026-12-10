@@ -1,4 +1,4 @@
-const APP_VERSION = "100";
+const APP_VERSION = "101";
 const CACHE_NAME = `ruta-road-guide-v${APP_VERSION}`;
 const SIGN_IMAGES = [
   "ic_2_3_distance.png",
